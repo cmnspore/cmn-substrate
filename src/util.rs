@@ -1,8 +1,8 @@
 //! Local projection helpers and timestamp utilities.
 
-use agent_first_slug::{
-    AllowedCharacterSet, DotHandlingPolicy, EmptyOutputPolicy, SlugConfig, SlugValidationPolicy,
-    TransliterationPolicy, slugify, validate_slug,
+use agent_first_data::{
+    AllowedCharacterSet, DotHandlingPolicy, EmptyOutputPolicy, SlugConfig, SlugNormalization,
+    SlugValidationPolicy, TransliterationPolicy, slugify, validate_slug,
 };
 use anyhow::{Result, anyhow};
 
@@ -13,6 +13,8 @@ fn derive_local_path_segment(value: &str) -> Option<String> {
         replacement_delimiter: '-',
         lowercase_enabled: true,
         max_slug_chars: None,
+        max_slug_bytes: None,
+        normalization: SlugNormalization::None,
         allowed_character_set: AllowedCharacterSet::UnicodeAlphanumericCharacters,
         dot_handling_policy: DotHandlingPolicy::PreserveDotsBetweenDecimalDigits,
         transliteration_policy: TransliterationPolicy::None,
@@ -20,7 +22,7 @@ fn derive_local_path_segment(value: &str) -> Option<String> {
         empty_output_policy: EmptyOutputPolicy::KeepEmptySlug,
     };
 
-    let segment = slugify(value, &config).ok()?.slug;
+    let segment = slugify(value, &config).ok()?.slug.into_string();
     if segment.is_empty() {
         None
     } else {

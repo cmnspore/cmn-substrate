@@ -1,6 +1,6 @@
 [package]
 name = "cmn-substrate"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 description = "The shared Rust library for CMN — data models, cryptographic verification, tree hashing, URI parsing, and JSON-schema validation used by Hypha and Synapse."
 license = "MIT"
@@ -22,12 +22,12 @@ name = "substrate"
 path = "src/lib.rs"
 
 [dependencies]
-agent-first-slug = { version = "0.9", default-features = false }
+agent-first-data = { version = "0.43.0", default-features = false, features = ["slug"] }
 reqwest = { version = "0.13", default-features = false, features = ["json"], optional = true }
 tokio = { version = "1", features = ["rt"], optional = true }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["preserve_order"] }
-serde_jcs = "0.2"
+serde_jcs = "1.0"
 anyhow = "1.0"
 blake3 = "1.8"
 bs58 = "0.5"
@@ -35,8 +35,7 @@ data-encoding = "2"
 ed25519-dalek = "3.0"
 unicase = "2.10"
 unicode-normalization = "0.1"
-jsonschema = { version = "0.61", default-features = false }
-chrono = "0.4"
+jsonschema = { version = "0.66", default-features = false }
 url = "2.5"
 tar = { version = "0.4", optional = true }
 ruzstd = { version = "0.9", optional = true }
