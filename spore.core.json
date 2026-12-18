@@ -11,9 +11,9 @@
   ],
   "license": "MIT",
   "mutations": [
-    "Upgrade dependencies: agent-first-data 0.43.0 (replacing agent-first-slug via its slug feature), serde_jcs 1.0 and jsonschema 0.66, adopting the new afdata APIs",
-    "Move the TLS stack to rustls with the aws-lc-rs crypto provider",
-    "Replace chrono with jiff for time handling"
+    "Replace agent-first-slug with agent-first-data 0.43.0 (slug feature) and adapt to its new slug API",
+    "Upgrade serde_jcs to 1.0 and jsonschema to 0.66",
+    "Drop the chrono dependency"
   ],
   "bonds": [
     {
