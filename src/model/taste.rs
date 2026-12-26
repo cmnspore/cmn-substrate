@@ -1,33 +1,23 @@
-use std::collections::HashMap;
-use std::fmt::{Display, Formatter};
+//! Signed evaluations and the rule for which of them counts.
+
+use std::collections::BTreeMap;
+use std::fmt;
 use std::str::FromStr;
 
-use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
-pub const TASTE_SCHEMA: &str = "https://cmn.dev/schemas/v1/taste.json";
+use super::{Core, Document, NoHosting};
+use crate::crypto::Key;
+use crate::error::{Error, Result, error, fail};
+use crate::schemas::SchemaType;
+use crate::uri::{CmnUri, CmnUriKind, Domain};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub type Taste = Document<TasteCore>;
+
+/// A verdict. The order is from most positive to most negative.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum GateAction {
-    Block,
-    Warn,
-    Proceed,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum GateOperation {
-    Spawn,
-    Grow,
-    Absorb,
-    Bond,
-    Replicate,
-    Taste,
-    Sense,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TasteVerdict {
     Sweet,
     Fresh,
@@ -45,7 +35,7 @@ impl TasteVerdict {
         Self::Toxic,
     ];
 
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::Sweet => "sweet",
             Self::Fresh => "fresh",
@@ -54,414 +44,154 @@ impl TasteVerdict {
             Self::Toxic => "toxic",
         }
     }
-
-    pub fn allows_use(self) -> bool {
-        !matches!(self, Self::Toxic)
-    }
-
-    pub fn base_gate_action(verdict: Option<Self>) -> GateAction {
-        match verdict {
-            None | Some(Self::Toxic) => GateAction::Block,
-            Some(Self::Rotten) => GateAction::Warn,
-            Some(Self::Safe | Self::Fresh | Self::Sweet) => GateAction::Proceed,
-        }
-    }
-
-    pub fn gate_action_for(operation: GateOperation, verdict: Option<Self>) -> GateAction {
-        Self::gate_action_for_env(operation, verdict, false)
-    }
-
-    /// Gate action with optional sandbox override.
-    /// In sandbox mode, untasted and rotten spores proceed (toxic still blocks).
-    pub fn gate_action_for_env(
-        operation: GateOperation,
-        verdict: Option<Self>,
-        sandboxed: bool,
-    ) -> GateAction {
-        match operation {
-            GateOperation::Taste | GateOperation::Sense => GateAction::Proceed,
-            GateOperation::Spawn
-            | GateOperation::Grow
-            | GateOperation::Absorb
-            | GateOperation::Bond
-            | GateOperation::Replicate => {
-                if sandboxed && verdict != Some(Self::Toxic) {
-                    GateAction::Proceed
-                } else {
-                    Self::base_gate_action(verdict)
-                }
-            }
-        }
-    }
 }
 
-impl Display for TasteVerdict {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+impl fmt::Display for TasteVerdict {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
 impl FromStr for TasteVerdict {
-    type Err = anyhow::Error;
+    type Err = Error;
 
-    fn from_str(value: &str) -> anyhow::Result<Self> {
-        match value {
-            "sweet" => Ok(Self::Sweet),
-            "fresh" => Ok(Self::Fresh),
-            "safe" => Ok(Self::Safe),
-            "rotten" => Ok(Self::Rotten),
-            "toxic" => Ok(Self::Toxic),
-            _ => Err(anyhow!(
-                "Invalid verdict '{}'. Must be one of: sweet, fresh, safe, rotten, toxic",
-                value
-            )),
-        }
+    fn from_str(text: &str) -> Result<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|verdict| verdict.as_str() == text)
+            .ok_or_else(|| {
+                error!(
+                    SchemaInvalid,
+                    "{text:?} is not a verdict (sweet, fresh, safe, rotten, toxic)"
+                )
+            })
     }
 }
 
-impl Serialize for TasteVerdict {
-    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for TasteVerdict {
-    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        Self::from_str(&value).map_err(serde::de::Error::custom)
-    }
-}
-
-/// Full Taste manifest (content-addressed)
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct Taste {
-    #[serde(rename = "$schema")]
-    pub schema: String,
-    pub capsule: TasteCapsule,
-    pub capsule_signature: String,
-}
-
-/// Taste capsule containing uri, core, and core_signature
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct TasteCapsule {
-    pub uri: String,
-    pub core: TasteCore,
-    pub core_signature: String,
-}
-
-/// Core taste data (part of hash)
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TasteCore {
-    pub domain: String,
-    pub key: String,
-    pub target_uri: String,
+    pub cmn: String,
+    pub domain: Domain,
+    pub key: Key,
+    pub target_uri: CmnUri,
     pub verdict: TasteVerdict,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
     pub tasted_at_epoch_ms: u64,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
 }
 
-/// Aggregated verdict counts across multiple taste reports.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct VerdictSummary {
-    pub counts: HashMap<TasteVerdict, u64>,
-    pub total: u64,
-}
-
-impl VerdictSummary {
-    /// Aggregate verdict counts from a slice of `Taste` manifests.
-    pub fn from_tastes(tastes: &[Taste]) -> Self {
-        let mut counts = HashMap::with_capacity(TasteVerdict::ALL.len());
-        for v in TasteVerdict::ALL {
-            counts.insert(v, 0);
-        }
-        for taste in tastes {
-            *counts.entry(taste.capsule.core.verdict).or_insert(0) += 1;
-        }
+impl TasteCore {
+    pub fn new(
+        domain: Domain,
+        key: Key,
+        target_uri: CmnUri,
+        verdict: TasteVerdict,
+        notes: Vec<String>,
+        tasted_at_epoch_ms: u64,
+    ) -> Self {
         Self {
-            counts,
-            total: tastes.len() as u64,
+            cmn: SchemaType::Taste.core_type().to_owned(),
+            domain,
+            key,
+            target_uri,
+            verdict,
+            notes,
+            tasted_at_epoch_ms,
+            extra: Map::new(),
         }
-    }
-
-    /// Produce a JSON-friendly map of verdict name → count (all verdicts present, defaulting to 0).
-    pub fn to_json_map(&self) -> serde_json::Map<String, serde_json::Value> {
-        let mut map = serde_json::Map::new();
-        for v in TasteVerdict::ALL {
-            let count = self.counts.get(&v).copied().unwrap_or(0);
-            map.insert(
-                v.as_str().to_string(),
-                serde_json::Value::Number(count.into()),
-            );
-        }
-        map
     }
 }
 
-/// Return the latest report for each `(taster domain, taster key, target_uri)`.
-pub fn latest_taste_reports_by_taster(tastes: &[Taste]) -> Vec<&Taste> {
-    let mut latest: HashMap<(&str, &str, &str), &Taste> = HashMap::new();
-    for taste in tastes {
-        let key = (
-            taste.capsule.core.domain.as_str(),
-            taste.capsule.core.key.as_str(),
-            taste.capsule.core.target_uri.as_str(),
-        );
-        match latest.get(&key) {
-            Some(existing)
-                if existing.capsule.core.tasted_at_epoch_ms
-                    >= taste.capsule.core.tasted_at_epoch_ms => {}
-            _ => {
-                latest.insert(key, taste);
-            }
+impl Core for TasteCore {
+    const SCHEMA_TYPE: SchemaType = SchemaType::Taste;
+    const URI_KIND: CmnUriKind = CmnUriKind::Taste;
+    type Hosting = NoHosting;
+
+    fn domain(&self) -> &Domain {
+        &self.domain
+    }
+
+    fn key(&self) -> &Key {
+        &self.key
+    }
+
+    fn declared_at_epoch_ms(&self) -> u64 {
+        self.tasted_at_epoch_ms
+    }
+
+    fn check(&self) -> Result<()> {
+        if self.target_uri.kind() == CmnUriKind::Taste {
+            fail!(UriKindMismatch, "a taste report cannot be tasted");
         }
-    }
-    latest.into_values().collect()
-}
-
-impl Taste {
-    pub fn uri(&self) -> &str {
-        &self.capsule.uri
-    }
-
-    pub fn target_uri(&self) -> &str {
-        &self.capsule.core.target_uri
-    }
-
-    pub fn author_domain(&self) -> &str {
-        &self.capsule.core.domain
-    }
-
-    pub fn timestamp_ms(&self) -> u64 {
-        self.capsule.core.tasted_at_epoch_ms
-    }
-
-    pub fn embedded_core_key(&self) -> Option<&str> {
-        let key = self.capsule.core.key.as_str();
-        (!key.is_empty()).then_some(key)
-    }
-
-    pub fn verify_core_signature(&self, author_key: &str) -> Result<()> {
-        crate::verify_json_signature(&self.capsule.core, &self.capsule.core_signature, author_key)
-    }
-
-    pub fn verify_capsule_signature(&self, host_key: &str) -> Result<()> {
-        crate::verify_json_signature(&self.capsule, &self.capsule_signature, host_key)
-    }
-
-    pub fn verify_signatures(&self, host_key: &str, author_key: &str) -> Result<()> {
-        self.verify_core_signature(author_key)?;
-        self.verify_capsule_signature(host_key)
-    }
-
-    /// Verify both signatures using the same key (self-hosted case where host == author).
-    pub fn verify_self_hosted_signatures(&self, key: &str) -> Result<()> {
-        self.verify_signatures(key, key)
-    }
-
-    pub fn computed_uri_hash(&self) -> Result<String> {
-        crate::crypto::hash::compute_signed_core_hash(
-            &self.capsule.core,
-            &self.capsule.core_signature,
-        )
-    }
-
-    pub fn verify_uri_hash(&self, expected_hash: &str) -> Result<()> {
-        let actual_hash = self.computed_uri_hash()?;
-        super::verify_expected_uri_hash(&actual_hash, expected_hash)
+        Ok(())
     }
 }
 
-// ---------------------------------------------------------------------------
-// Lightweight local verdict record
-// ---------------------------------------------------------------------------
+/// What a report is about, independent of the host in its URI: the hash of a spore
+/// or mycelium, or the URI of a domain.
+pub fn taste_target(uri: &CmnUri) -> String {
+    uri.hash()
+        .map_or_else(|| uri.to_string(), |hash| hash.to_string())
+}
 
-/// A lightweight local taste verdict record for client-side caching.
-///
-/// Unlike the full [`Taste`] manifest (which is cryptographically signed and
-/// content-addressed), this struct is for clients to persist their own taste
-/// results locally — e.g. after an LLM safety review or manual inspection.
-///
-/// ```
-/// use substrate::TasteVerdictRecord;
-/// use substrate::TasteVerdict;
-///
-/// let record = TasteVerdictRecord::new(TasteVerdict::Safe, Some("Reviewed, looks good"));
-/// let json = serde_json::to_string_pretty(&record).unwrap();
-/// let parsed: TasteVerdictRecord = serde_json::from_str(&json).unwrap();
-/// assert_eq!(parsed.verdict, TasteVerdict::Safe);
-/// ```
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct TasteVerdictRecord {
+/// The facts of a report that decide which report is effective.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Verdict {
     pub verdict: TasteVerdict,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub notes: Option<String>,
     pub tasted_at_epoch_ms: u64,
 }
 
-impl TasteVerdictRecord {
-    /// Create a new verdict record stamped with the current time.
-    pub fn new(verdict: TasteVerdict, notes: Option<&str>) -> Self {
-        let now_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis() as u64;
-        Self {
-            verdict,
-            notes: notes.map(|s| s.to_string()),
-            tasted_at_epoch_ms: now_ms,
-        }
-    }
-
-    /// Create a verdict record with an explicit timestamp.
-    pub fn with_timestamp(verdict: TasteVerdict, notes: Option<&str>, epoch_ms: u64) -> Self {
-        Self {
-            verdict,
-            notes: notes.map(|s| s.to_string()),
-            tasted_at_epoch_ms: epoch_ms,
-        }
-    }
-
-    /// Whether this verdict allows the spore to be used (i.e. not toxic).
-    pub fn allows_use(&self) -> bool {
-        self.verdict.allows_use()
-    }
-
-    /// Gate action for a given operation based on this verdict.
-    pub fn gate_action_for(&self, operation: GateOperation) -> GateAction {
-        TasteVerdict::gate_action_for(operation, Some(self.verdict))
+impl Verdict {
+    /// Whether this verdict takes precedence over another by the same taster about
+    /// the same target: the newer one, and at the same time the more negative one.
+    pub fn supersedes(&self, other: &Self) -> bool {
+        (self.tasted_at_epoch_ms, self.verdict) > (other.tasted_at_epoch_ms, other.verdict)
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used)]
+/// Collects reports and keeps the effective one per taster and target.
+///
+/// The result does not depend on the order in which reports are added.
+#[derive(Debug, Clone, Default)]
+pub struct EffectiveVerdicts {
+    by_taster_and_target: BTreeMap<(String, String), Verdict>,
+}
 
-    use super::*;
-
-    fn taste(domain: &str, key: &str, target: &str, verdict: TasteVerdict, ts: u64) -> Taste {
-        Taste {
-            schema: TASTE_SCHEMA.to_string(),
-            capsule: TasteCapsule {
-                uri: format!("cmn://{domain}/taste/b3.fake{ts}"),
-                core: TasteCore {
-                    domain: domain.to_string(),
-                    key: key.to_string(),
-                    target_uri: target.to_string(),
-                    verdict,
-                    notes: vec![],
-                    tasted_at_epoch_ms: ts,
-                },
-                core_signature: "ed25519.fake".to_string(),
-            },
-            capsule_signature: "ed25519.fake".to_string(),
+impl EffectiveVerdicts {
+    pub fn add(&mut self, taster: &Domain, target_uri: &CmnUri, verdict: Verdict) {
+        let entry = (taster.to_string(), taste_target(target_uri));
+        let current = self.by_taster_and_target.entry(entry).or_insert(verdict);
+        if verdict.supersedes(current) {
+            *current = verdict;
         }
     }
 
-    #[test]
-    fn test_latest_taste_reports_by_taster_uses_newest_per_target() {
-        let reports = vec![
-            taste(
-                "alice.dev",
-                "ed25519.a",
-                "cmn://target.dev/b3.x",
-                TasteVerdict::Safe,
-                10,
-            ),
-            taste(
-                "alice.dev",
-                "ed25519.a",
-                "cmn://target.dev/b3.x",
-                TasteVerdict::Toxic,
-                20,
-            ),
-            taste(
-                "bob.dev",
-                "ed25519.b",
-                "cmn://target.dev/b3.x",
-                TasteVerdict::Fresh,
-                5,
-            ),
-        ];
-
-        let latest = latest_taste_reports_by_taster(&reports);
-        assert_eq!(latest.len(), 2);
-        assert!(latest.iter().any(|t| {
-            t.author_domain() == "alice.dev" && t.capsule.core.verdict == TasteVerdict::Toxic
-        }));
-        assert!(latest.iter().any(|t| {
-            t.author_domain() == "bob.dev" && t.capsule.core.verdict == TasteVerdict::Fresh
-        }));
-    }
-
-    #[test]
-    fn test_base_gate_action() {
-        assert_eq!(TasteVerdict::base_gate_action(None), GateAction::Block);
-        assert_eq!(
-            TasteVerdict::base_gate_action(Some(TasteVerdict::Toxic)),
-            GateAction::Block
-        );
-        assert_eq!(
-            TasteVerdict::base_gate_action(Some(TasteVerdict::Rotten)),
-            GateAction::Warn
-        );
-        assert_eq!(
-            TasteVerdict::base_gate_action(Some(TasteVerdict::Safe)),
-            GateAction::Proceed
+    pub fn add_report(&mut self, core: &TasteCore) {
+        self.add(
+            &core.domain,
+            &core.target_uri,
+            Verdict {
+                verdict: core.verdict,
+                tasted_at_epoch_ms: core.tasted_at_epoch_ms,
+            },
         );
     }
 
-    #[test]
-    fn test_gate_action_for_operation() {
-        assert_eq!(
-            TasteVerdict::gate_action_for(GateOperation::Spawn, Some(TasteVerdict::Rotten)),
-            GateAction::Warn
-        );
-        assert_eq!(
-            TasteVerdict::gate_action_for(GateOperation::Taste, Some(TasteVerdict::Toxic)),
-            GateAction::Proceed
-        );
-        assert_eq!(
-            TasteVerdict::gate_action_for(GateOperation::Sense, None),
-            GateAction::Proceed
-        );
+    /// `(taster domain, target, verdict)`, sorted.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &str, Verdict)> {
+        self.by_taster_and_target
+            .iter()
+            .map(|((taster, target), verdict)| (taster.as_str(), target.as_str(), *verdict))
     }
 
-    #[test]
-    fn test_gate_action_sandbox_skips_untasted() {
-        assert_eq!(
-            TasteVerdict::gate_action_for_env(GateOperation::Spawn, None, true),
-            GateAction::Proceed
-        );
-    }
-
-    #[test]
-    fn test_gate_action_sandbox_skips_rotten() {
-        assert_eq!(
-            TasteVerdict::gate_action_for_env(
-                GateOperation::Bond,
-                Some(TasteVerdict::Rotten),
-                true
-            ),
-            GateAction::Proceed
-        );
-    }
-
-    #[test]
-    fn test_gate_action_sandbox_still_blocks_toxic() {
-        assert_eq!(
-            TasteVerdict::gate_action_for_env(
-                GateOperation::Spawn,
-                Some(TasteVerdict::Toxic),
-                true
-            ),
-            GateAction::Block
-        );
+    /// Number of effective verdicts of each kind. Every kind is present.
+    pub fn counts(&self) -> BTreeMap<TasteVerdict, u64> {
+        let mut counts: BTreeMap<_, _> = TasteVerdict::ALL.into_iter().map(|v| (v, 0)).collect();
+        for verdict in self.by_taster_and_target.values() {
+            *counts.entry(verdict.verdict).or_default() += 1;
+        }
+        counts
     }
 }

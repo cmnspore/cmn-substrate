@@ -1,0 +1,309 @@
+{
+  "version": "cmn-conformance-v1",
+  "description": "01-substrate §1.2.3: transitions of a client's pinned domain state. Signatures are deterministic and made with public test seeds; never use these keys outside tests.",
+  "test_keys": {
+    "author": {
+      "seed_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "public_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+    },
+    "host": {
+      "seed_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "public_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew"
+    },
+    "third": {
+      "seed_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "public_key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h"
+    },
+    "taster": {
+      "seed_hex": "4444444444444444444444444444444444444444444444444444444444444444",
+      "public_key": "ed25519.FVdnakemjhcemfWUgNR2AERbk5Pog7zJ1UF2LjbocBUj"
+    }
+  },
+  "cases": [
+    {
+      "id": "first_contact",
+      "pin": null,
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 5,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.4j4nCxJmRWhQJNVtWtoka5sG8m3X9MjszLCJj441FoDjdj96pd2EDgKMQzepnMa8PKjRDaXfDEB3sPyyaRYEwYLy"
+      },
+      "expected": "pinned"
+    },
+    {
+      "id": "same_state",
+      "pin": {
+        "serial": 5,
+        "core_digest": "b3.HHoqGMU9WzXKrHSENjVCZy5qL2uSCE6n9QZjWMR7bQ4a",
+        "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+      },
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 5,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.4j4nCxJmRWhQJNVtWtoka5sG8m3X9MjszLCJj441FoDjdj96pd2EDgKMQzepnMa8PKjRDaXfDEB3sPyyaRYEwYLy"
+      },
+      "expected": "unchanged"
+    },
+    {
+      "id": "newer_serial",
+      "pin": {
+        "serial": 5,
+        "core_digest": "b3.HHoqGMU9WzXKrHSENjVCZy5qL2uSCE6n9QZjWMR7bQ4a",
+        "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+      },
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 6,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.23udkbDG7eyFT1CCEpnfbQsREgLf89goEUijfx5mBTPeuTedamWMZXGtyaZGT27sEYMadB6WRd9WjqnVjvecBhZG"
+      },
+      "expected": "advanced"
+    },
+    {
+      "id": "rollback",
+      "pin": {
+        "serial": 5,
+        "core_digest": "b3.HHoqGMU9WzXKrHSENjVCZy5qL2uSCE6n9QZjWMR7bQ4a",
+        "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+      },
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 4,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.5JwetHRtuoiDUSVPc1zwpgCWGjFdaN96nx5pzot84x4gwzMAgnDuunVwApziZNn2komUB4hkPvrAKvjF7DojjLBi"
+      },
+      "error_code": "domain_state_rollback"
+    },
+    {
+      "id": "equivocation",
+      "pin": {
+        "serial": 5,
+        "core_digest": "b3.HHoqGMU9WzXKrHSENjVCZy5qL2uSCE6n9QZjWMR7bQ4a",
+        "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+      },
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 5,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": [
+            {
+              "type": "mycelium",
+              "url": "https://author.example/cmn/mycelium/{hash}.json",
+              "hash": "b3.Heg5PfskKK4JvYkY3gJHQmZjMGs9RXxjUVd6DsDGTfoY"
+            },
+            {
+              "type": "spore",
+              "url": "https://author.example/cmn/spore/{hash}.json"
+            },
+            {
+              "type": "archive",
+              "url": "https://author.example/cmn/archive/{hash}.tar.zst",
+              "format": "tar+zstd"
+            },
+            {
+              "type": "tree",
+              "url": "https://author.example/cmn/tree/{hash}.json",
+              "blob_url": "https://author.example/cmn/blob/{blob_hash}",
+              "path_url": "https://author.example/cmn/tree/{hash}/{path}"
+            },
+            {
+              "type": "taste",
+              "url": "https://author.example/cmn/taste/{hash}.json"
+            }
+          ]
+        },
+        "core_signature": "ed25519.4W2iEYJxfZY5poLC5s8htjBwwEnDj7FMbGxdrmcMyG2nUmPv9CUZddiLhSWHosW8Kx4cyuym5w3MdBG2wcTrCWAh"
+      },
+      "error_code": "domain_state_equivocation"
+    },
+    {
+      "id": "jump_at_limit",
+      "pin": {
+        "serial": 5,
+        "core_digest": "b3.HHoqGMU9WzXKrHSENjVCZy5qL2uSCE6n9QZjWMR7bQ4a",
+        "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+      },
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 1005,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.4TjzSo3AagHMgV1DokdVf3XHB4GFVZDW7xB4jCA9XLupjcL4q2XgnPPzEMcHZ8XkK4GqH3xtibVkH7JbzDi3uvYq"
+      },
+      "expected": "advanced"
+    },
+    {
+      "id": "jump_over_limit",
+      "pin": {
+        "serial": 5,
+        "core_digest": "b3.HHoqGMU9WzXKrHSENjVCZy5qL2uSCE6n9QZjWMR7bQ4a",
+        "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+      },
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 1006,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.28E9js1pTQQC9gpt7akLeAgQ8zizaRVu63Be2WjRyaRmEwuJTqrdPJUXzruRKnscui4cFGnqxHicN7NXSoN3epV9"
+      },
+      "error_code": "domain_state_jump"
+    },
+    {
+      "id": "proven_rotation",
+      "pin": {
+        "serial": 1,
+        "core_digest": "b3.6RD3TqykBEr2hgAnXbR9TLd2gR9J8nwXf7W7qv2wukWr",
+        "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+      },
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 2,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.2GxuXLc9QhnMU2w6v2ZVoioCgrFyXi74M8B1fceJnsfo7AAGp38temnrx2HskwZbjtzW3VmUQThMCwtGPKCNL5DY"
+      },
+      "expected": "advanced"
+    },
+    {
+      "id": "proven_rotation_two_hops",
+      "pin": {
+        "serial": 1,
+        "core_digest": "b3.6RD3TqykBEr2hgAnXbR9TLd2gR9J8nwXf7W7qv2wukWr",
+        "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+      },
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 9,
+          "key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            },
+            {
+              "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "status": "retired",
+              "retired_at_epoch_ms": 5000,
+              "replaced_by": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h",
+              "effective_serial": 7,
+              "rotation_signature": "ed25519.4LKVThCtwRatAYtqw5cJ79dQYrQCcCjMxfCx1DgerLbeDxQ84BuBvby4yH2t8fbW6YTWrfT8kUJHvESgZGxvdFzW"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.5JgEZqJcKqdb9Rywxkh5eoetm2Wour4MUJmdQegrSxVyWhTHF1YMa1SrHPnCyPrKZmZ8D32Qs2cq4BdCxdcvSzLc"
+      },
+      "expected": "advanced"
+    },
+    {
+      "id": "unproven_rotation",
+      "pin": {
+        "serial": 5,
+        "core_digest": "b3.HHoqGMU9WzXKrHSENjVCZy5qL2uSCE6n9QZjWMR7bQ4a",
+        "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+      },
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 6,
+          "key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h",
+          "history": [],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.2DfzfHcwJREdKPaciaogAAa2T2cCDhSrB1Y1g3aS58s7sFwTYPHd3MTAaNFb4J58h9GizEpbFMMTSGBC2yRnFzsv"
+      },
+      "error_code": "domain_key_rotation_unproven"
+    },
+    {
+      "id": "revoked_key_proves_nothing",
+      "pin": {
+        "serial": 5,
+        "core_digest": "b3.HHoqGMU9WzXKrHSENjVCZy5qL2uSCE6n9QZjWMR7bQ4a",
+        "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+      },
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 6,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "revoked",
+              "retired_at_epoch_ms": 1000,
+              "revoked_at_epoch_ms": 1000
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.2LpRzNTGsSZv67q6R11TFxqma26NTC7g9FRGBV9t11ihCsCUrgnJ6js6xNj3Fm4eP1ZSmv4tGvg7nf3R9B1voVEZ"
+      },
+      "error_code": "domain_key_rotation_unproven"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 [package]
 name = "cmn-substrate"
-version = "0.5.1"
+version = "0.6.0"
 edition = "2024"
 description = "The shared Rust library for CMN — data models, cryptographic verification, tree hashing, URI parsing, and JSON-schema validation used by Hypha and Synapse."
 license = "MIT"
@@ -12,8 +12,8 @@ exclude = [".github/", "tests/conformance/"]
 
 [features]
 default = []
-client = ["dep:reqwest"]
-client-safe-dns = ["client", "dep:tokio"]
+client = ["dep:reqwest", "dep:tokio"]
+client-synapse = ["client"]
 archive-ruzstd = ["dep:tar", "dep:ruzstd"]
 archive-zstd = ["dep:tar", "dep:zstd"]
 
@@ -22,32 +22,34 @@ name = "substrate"
 path = "src/lib.rs"
 
 [dependencies]
-agent-first-data = { version = "0.43.0", default-features = false, features = ["slug"] }
-reqwest = { version = "0.13", default-features = false, features = ["json"], optional = true }
-tokio = { version = "1", features = ["rt"], optional = true }
+agent-first-data = { version = "0.46.0", default-features = false, features = ["slug"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "socks"], optional = true }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["preserve_order"] }
 serde_jcs = "1.0"
-anyhow = "1.0"
 blake3 = "1.8"
 bs58 = "0.5"
 data-encoding = "2"
 ed25519-dalek = "3.0"
 unicase = "2.10"
-unicode-normalization = "0.1"
-jsonschema = { version = "0.66", default-features = false }
+unicode-normalization = "0.1.26"
+jsonschema = { version = "0.67", default-features = false }
 url = "2.5"
 tar = { version = "0.4", optional = true }
 ruzstd = { version = "0.9", optional = true }
 zstd = { version = "0.14", optional = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { version = "1", features = ["rt"], optional = true }
+
 [dev-dependencies]
-tempfile = "3.27"
-ignore = "0.4"
 wasm-bindgen-test = "0.3"
 wiremock = "0.6"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
-reqwest = { version = "0.13", default-features = false, features = ["json"] }
+
+# Only one of the zstd decoders is used when both features are on.
+[lints.cargo]
+unused_dependencies = "allow"
 
 [lints.clippy]
 unwrap_used = "deny"

@@ -1,93 +1,174 @@
 {
   "$id": "https://cmn.dev/schemas/v1/spore-core.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "CMN Spore Core",
-  "description": "Schema for spore.core.json — the local draft metadata file maintained in a source repository and used to produce the final spore.json manifest at release time.",
+  "title": "CMN Spore Draft",
+  "description": "Schema for spore.core.json, the description kept beside the files of a spore. Publishing turns it into the core of spore.json.",
   "type": "object",
-  "required": ["$schema", "name", "synopsis", "intent", "license", "tree"],
+  "required": [
+    "$schema",
+    "cmn",
+    "name",
+    "synopsis"
+  ],
   "properties": {
     "$schema": {
-      "const": "https://cmn.dev/schemas/v1/spore-core.json"
+      "type": "string",
+      "pattern": "(?:^|/)v1/spore-core\\.json$",
+      "description": "Schema hint for editors and validators. Only the version segment and filename are significant; the host is not."
+    },
+    "cmn": {
+      "const": "v1/spore-core",
+      "description": "Protocol generation and document type of this object"
     },
     "id": {
+      "$ref": "#/$defs/spore_id"
+    },
+    "name": {
       "type": "string",
       "minLength": 1,
-      "description": "Opaque publisher-defined identifier. Consumers MUST treat raw id as opaque and MUST NOT use it directly as a filesystem path, shell token, or URL path segment. If a local-safe derivation is unsafe or collides, implementations MUST fall back to the spore hash."
+      "description": "Title"
     },
     "version": {
       "type": "string",
-      "description": "Human-readable version string (e.g., 1.0.0). Optional."
+      "description": "Display label. The protocol never orders or parses it."
     },
-    "name": { "type": "string", "minLength": 1, "description": "Human-readable display name" },
     "domain": {
-      "type": "string",
-      "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+      "$ref": "#/$defs/domain"
     },
     "key": {
-      "type": "string",
-      "pattern": "^ed25519\\.[1-9A-HJ-NP-Za-km-z]+$",
-      "description": "Optional pre-filled author public key. If absent, the publishing implementation MUST populate it from the current signing domain identity during release. If present, it MUST match that identity."
+      "$ref": "#/$defs/key",
+      "description": "Optional. Publishing fills it from the domain's identity; if present it MUST match."
     },
-    "synopsis": { "type": "string", "description": "One-line summary — agent reads this alone and understands what the spore does" },
-    "intent": { "type": "array", "items": { "type": "string" }, "description": "Multi-paragraph description of this spore's functionality and purpose — what it does, how it works, why it exists. Each array item is a paragraph. Permanent, not cleared on release." },
-    "license": { "$ref": "#/$defs/spdx_expression_simple" },
-    "mutations": { "type": "array", "items": { "type": "string" }, "default": [], "description": "What changed relative to the spawned_from parent — describes the mutations applied to derive this spore from its ancestor." },
+    "synopsis": {
+      "type": "string",
+      "description": "One-line summary, understandable on its own"
+    },
+    "intent": {
+      "$ref": "#/$defs/text_list",
+      "description": "Why this spore exists, one paragraph per item"
+    },
+    "license": {
+      "$ref": "#/$defs/license_expression"
+    },
+    "mutations": {
+      "$ref": "#/$defs/text_list",
+      "description": "What changed relative to the spawned_from parent, one item per change"
+    },
     "size_bytes": false,
     "updated_at_epoch_ms": false,
     "bonds": {
       "type": "array",
-      "items": { "$ref": "#/$defs/bond" }
+      "items": {
+        "$ref": "#/$defs/draft_bond"
+      }
     },
-    "tree": { "$ref": "#/$defs/tree" }
+    "tree": {
+      "$ref": "#/$defs/draft_tree"
+    }
   },
   "additionalProperties": true,
   "$defs": {
-    "spdx_expression_simple": {
+    "domain": {
       "type": "string",
-      "minLength": 1,
-      "pattern": "^[A-Za-z0-9-.+():]+(?:\\s+(?:AND|OR|WITH)\\s+[A-Za-z0-9-.+():]+)*$",
-      "description": "SPDX license expression (basic pattern validation). Full SPDX parser validation is recommended."
+      "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "maxLength": 253,
+      "description": "Lowercase RFC 1123 fully-qualified domain name"
     },
-    "cmn_uri": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
+      "description": "Public key: {algorithm}.{base58}. Accepted algorithms and payload lengths are defined by the algorithm registry, not by this pattern."
+    },
+    "spore_uri": {
       "type": "string",
       "pattern": "^cmn://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?/[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
-      "description": "CMN URI format: cmn://{domain}/{algorithm}.{base58}"
+      "description": "Spore URI: cmn://{domain}/{hash}"
     },
-    "bond": {
+    "license_expression": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9.+():-]+(?:\\s+(?:AND|OR|WITH)\\s+[A-Za-z0-9.+():-]+)*$",
+      "description": "SPDX license expression, including LicenseRef- identifiers for terms outside the SPDX list. This pattern is a basic check."
+    },
+    "text_list": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tree_algorithm": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Tree hash algorithm from the algorithm registry, e.g. tree_blake3_nfc"
+    },
+    "tree_path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{0,2}(?:/|$))[^\\\\\\u0000]+$",
+      "description": "Relative path of a file in the content tree: NFC segments joined by '/', without empty, '.' or '..' segments, backslash, or NUL"
+    },
+    "media_type": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*(?:\\s*;.*)?$",
+      "description": "IANA media type of the entry file, or of the content as a whole when there is no entry"
+    },
+    "bond_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opaque alias for this bond. Consumers MUST NOT use it directly as a filesystem path, shell token, or URL path segment."
+    },
+    "spore_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opaque publisher-defined identifier. Consumers MUST NOT use it directly as a filesystem path, shell token, or URL path segment."
+    },
+    "draft_bond": {
       "type": "object",
-      "required": ["uri", "relation"],
+      "required": [
+        "uri",
+        "relation"
+      ],
       "properties": {
-        "uri": { "$ref": "#/$defs/cmn_uri" },
+        "uri": {
+          "$ref": "#/$defs/spore_uri"
+        },
         "relation": {
           "type": "string",
           "minLength": 1,
-          "not": { "enum": ["spawned_from"] },
-          "description": "Relationship type. Predefined: depends_on, follows, extends, absorbed_from. Custom types allowed. Historical relation spawned_from is injected at release time from .cmn/ metadata and must not appear in spore.core.json."
+          "not": {
+            "const": "spawned_from"
+          },
+          "description": "Relationship type. Predefined: depends_on, follows, extends, absorbed_from. spawned_from is added by publishing and is not allowed here."
         },
         "id": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Optional opaque alias for this bond. Consumers MUST NOT use raw id directly as a filesystem path, shell token, or URL path segment. If a local-safe derivation is unsafe or collides, implementations MUST fall back to the bond target hash."
+          "$ref": "#/$defs/bond_id"
         },
         "reason": {
           "type": "string",
           "minLength": 1,
-          "description": "Optional explanation of why this bond exists and what role it plays. Typically omitted for spawned_from (use mutations field instead)."
+          "description": "Why this bond exists and what role it plays"
         },
         "with": {
           "type": "object",
-          "description": "Bond-specific parameters whose schema is defined by the bonded spore's convention. Opaque to the CMN protocol."
+          "description": "Parameters defined by the bonded spore's convention. Opaque to the protocol."
         }
       },
       "additionalProperties": true
     },
-    "tree": {
+    "draft_tree": {
       "type": "object",
-      "required": ["algorithm"],
       "properties": {
-        "algorithm": { "type": "string", "description": "Tree hash algorithm (e.g., blob_tree_blake3_nfc)" },
-        "exclude_names": { "type": "array", "items": { "type": "string" }, "description": "Directories or files to skip during tree hashing. SHOULD include .git and .cmn at minimum." },
-        "follow_rules": { "type": "array", "items": { "type": "string" }, "description": "Paths to ignore-style rule files (e.g., .gitignore) honored during tree hashing." }
+        "algorithm": {
+          "$ref": "#/$defs/tree_algorithm"
+        },
+        "hash": false,
+        "entry": {
+          "$ref": "#/$defs/tree_path",
+          "description": "The file to open first"
+        },
+        "media_type": {
+          "$ref": "#/$defs/media_type"
+        }
       },
       "additionalProperties": true
     }

@@ -1,0 +1,230 @@
+{
+  "version": "cmn-conformance-v1",
+  "description": "01-substrate: domain entry structure, signature, and endpoint resolution. Signatures are deterministic and made with public test seeds; never use these keys outside tests.",
+  "test_keys": {
+    "author": {
+      "seed_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "public_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+    },
+    "host": {
+      "seed_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "public_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew"
+    },
+    "third": {
+      "seed_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "public_key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h"
+    },
+    "taster": {
+      "seed_hex": "4444444444444444444444444444444444444444444444444444444444444444",
+      "public_key": "ed25519.FVdnakemjhcemfWUgNR2AERbk5Pog7zJ1UF2LjbocBUj"
+    }
+  },
+  "cases": [
+    {
+      "id": "all_endpoints",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 1,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": [
+            {
+              "type": "mycelium",
+              "url": "https://author.example/cmn/mycelium/{hash}.json",
+              "hash": "b3.Heg5PfskKK4JvYkY3gJHQmZjMGs9RXxjUVd6DsDGTfoY"
+            },
+            {
+              "type": "spore",
+              "url": "https://author.example/cmn/spore/{hash}.json"
+            },
+            {
+              "type": "archive",
+              "url": "https://author.example/cmn/archive/{hash}.tar.zst",
+              "format": "tar+zstd"
+            },
+            {
+              "type": "tree",
+              "url": "https://author.example/cmn/tree/{hash}.json",
+              "blob_url": "https://author.example/cmn/blob/{blob_hash}",
+              "path_url": "https://author.example/cmn/tree/{hash}/{path}"
+            },
+            {
+              "type": "taste",
+              "url": "https://author.example/cmn/taste/{hash}.json"
+            }
+          ]
+        },
+        "core_signature": "ed25519.3faPzAvFrAneRd4ijToKXz5s7xthzKzUsk5GqzfFP8bwKPKykjWCg3arBThC7D9r4ciRVc11Aw6VfmCDQ4kPaKkU"
+      },
+      "expected_valid": true,
+      "resolve": {
+        "hash": "b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3",
+        "blob_hash": "b3.5o1U5g4BxmsmWA17v7mXhGC9Ljij8N1x5sBFVBP53ZED",
+        "path": "docs/a b#1.md"
+      },
+      "expected_urls": {
+        "mycelium": "https://author.example/cmn/mycelium/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3.json",
+        "spore": "https://author.example/cmn/spore/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3.json",
+        "archive": "https://author.example/cmn/archive/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3.tar.zst",
+        "tree": "https://author.example/cmn/tree/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3.json",
+        "blob": "https://author.example/cmn/blob/b3.5o1U5g4BxmsmWA17v7mXhGC9Ljij8N1x5sBFVBP53ZED",
+        "path": "https://author.example/cmn/tree/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3/docs/a%20b%231.md",
+        "taste": "https://author.example/cmn/taste/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3.json"
+      }
+    },
+    {
+      "id": "taste_only",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 1,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": [
+            {
+              "type": "taste",
+              "url": "https://author.example/cmn/taste/{hash}.json"
+            }
+          ]
+        },
+        "core_signature": "ed25519.3mMNr9szfHB5H384pzSGBqKfgwtciyGhKAVzzL8kzasvSdyUii39pfSyi17hVg1taig1RKPE1RRtdXcBCWPpFiH9"
+      },
+      "expected_valid": true,
+      "resolve": {
+        "hash": "b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3"
+      },
+      "expected_urls": {
+        "taste": "https://author.example/cmn/taste/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3.json",
+        "spore": null
+      }
+    },
+    {
+      "id": "unknown_fields_are_signed_and_ignored",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 1,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": [
+            {
+              "type": "example.future",
+              "anything": true
+            }
+          ],
+          "future_field": {
+            "b": 1,
+            "a": []
+          }
+        },
+        "core_signature": "ed25519.2tnZHTCnMnmzmdBdeHqgm8WP1J2S6tf624DGMuPSntaiYxmnfXVWn6aRLBF2kXvAPJXgg8E3VuwcmbPhTmpbsk3q",
+        "note": "outside core"
+      },
+      "expected_valid": true
+    },
+    {
+      "id": "changed_after_signing",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 2,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": [
+            {
+              "type": "mycelium",
+              "url": "https://author.example/cmn/mycelium/{hash}.json",
+              "hash": "b3.Heg5PfskKK4JvYkY3gJHQmZjMGs9RXxjUVd6DsDGTfoY"
+            },
+            {
+              "type": "spore",
+              "url": "https://author.example/cmn/spore/{hash}.json"
+            },
+            {
+              "type": "archive",
+              "url": "https://author.example/cmn/archive/{hash}.tar.zst",
+              "format": "tar+zstd"
+            },
+            {
+              "type": "tree",
+              "url": "https://author.example/cmn/tree/{hash}.json",
+              "blob_url": "https://author.example/cmn/blob/{blob_hash}",
+              "path_url": "https://author.example/cmn/tree/{hash}/{path}"
+            },
+            {
+              "type": "taste",
+              "url": "https://author.example/cmn/taste/{hash}.json"
+            }
+          ]
+        },
+        "core_signature": "ed25519.3faPzAvFrAneRd4ijToKXz5s7xthzKzUsk5GqzfFP8bwKPKykjWCg3arBThC7D9r4ciRVc11Aw6VfmCDQ4kPaKkU"
+      },
+      "expected_valid": false,
+      "error_code": "signature_invalid"
+    },
+    {
+      "id": "served_for_another_domain",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 1,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": [
+            {
+              "type": "mycelium",
+              "url": "https://author.example/cmn/mycelium/{hash}.json",
+              "hash": "b3.Heg5PfskKK4JvYkY3gJHQmZjMGs9RXxjUVd6DsDGTfoY"
+            },
+            {
+              "type": "spore",
+              "url": "https://author.example/cmn/spore/{hash}.json"
+            },
+            {
+              "type": "archive",
+              "url": "https://author.example/cmn/archive/{hash}.tar.zst",
+              "format": "tar+zstd"
+            },
+            {
+              "type": "tree",
+              "url": "https://author.example/cmn/tree/{hash}.json",
+              "blob_url": "https://author.example/cmn/blob/{blob_hash}",
+              "path_url": "https://author.example/cmn/tree/{hash}/{path}"
+            },
+            {
+              "type": "taste",
+              "url": "https://author.example/cmn/taste/{hash}.json"
+            }
+          ]
+        },
+        "core_signature": "ed25519.3faPzAvFrAneRd4ijToKXz5s7xthzKzUsk5GqzfFP8bwKPKykjWCg3arBThC7D9r4ciRVc11Aw6VfmCDQ4kPaKkU"
+      },
+      "request_domain": "other.example",
+      "expected_valid": false,
+      "error_code": "domain_mismatch"
+    },
+    {
+      "id": "serial_above_safe_integer",
+      "raw": "{\"$schema\":\"https://cmn.dev/schemas/v1/cmn.json\",\"core\":{\"cmn\":\"v1/domain\",\"domain\":\"author.example\",\"endpoints\":[],\"history\":[],\"key\":\"ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4\",\"serial\":9007199254740992},\"core_signature\":\"ed25519.2SCwd4msDsjCw7821CycF2YMkZsZi8gYb5Cz7q1iFTaQJBwW8T7fbW9zRS9Hg5r5uZ2LtqVbov1fDAY1u8F3qx1s\"}",
+      "expected_valid": false,
+      "error_code": "integer_out_of_range"
+    },
+    {
+      "id": "duplicate_key",
+      "raw": "{\"$schema\":\"https://cmn.dev/schemas/v1/cmn.json\",\"core\":{\"cmn\":\"v1/domain\",\"domain\":\"author.example\",\"endpoints\":[],\"history\":[],\"key\":\"ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4\",\"serial\":1,\"serial\":1},\"core_signature\":\"ed25519.56Q8WC35z6kChnqgjbpguBf4JvVeUbjGhwtoxV3c4JY4LN3LTdUi3R8qpNGBm9v6mh2cTwPLKf4yMsZnZkaeTz2H\"}",
+      "expected_valid": false,
+      "error_code": "duplicate_json_key"
+    }
+  ]
+}

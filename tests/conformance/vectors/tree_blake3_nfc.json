@@ -1,0 +1,301 @@
+{
+  "version": "cmn-conformance-v1",
+  "description": "03-spore §4.6: root hash of a set of files. An entry with directory: true is an empty directory.",
+  "cases": [
+    {
+      "id": "basic",
+      "entries": [
+        {
+          "path": "README.md",
+          "content": "hello\n"
+        },
+        {
+          "path": "src/main.rs",
+          "content": "fn main() {}\n"
+        }
+      ],
+      "expect_ok": true,
+      "root_hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q",
+      "size_bytes": 19
+    },
+    {
+      "id": "no_files",
+      "entries": [],
+      "expect_ok": true,
+      "root_hash": "b3.TERQ2aF5Y556p6uHuuXmd6g2KMaehRR46uYrMmu7qcS",
+      "size_bytes": 0
+    },
+    {
+      "id": "empty_file",
+      "entries": [
+        {
+          "path": "empty",
+          "content": ""
+        }
+      ],
+      "expect_ok": true,
+      "root_hash": "b3.82cBqkkQyk8ZXDj7S5dxxt66DLvvWrjM3VqMtTteb8sb",
+      "size_bytes": 0
+    },
+    {
+      "id": "executable_bit_changes_hash",
+      "entries": [
+        {
+          "path": "README.md",
+          "content": "hello\n"
+        },
+        {
+          "path": "src/main.rs",
+          "content": "fn main() {}\n",
+          "executable": true
+        }
+      ],
+      "expect_ok": true,
+      "root_hash": "b3.DjPB6sbLvchD9WZoJyDjp88WquSUvhYASozcRTDJxnTJ",
+      "size_bytes": 19
+    },
+    {
+      "id": "empty_directories_are_pruned",
+      "entries": [
+        {
+          "path": "README.md",
+          "content": "hello\n"
+        },
+        {
+          "path": "src/main.rs",
+          "content": "fn main() {}\n"
+        },
+        {
+          "path": "empty",
+          "directory": true
+        },
+        {
+          "path": "src/deep/empty",
+          "directory": true
+        }
+      ],
+      "expect_ok": true,
+      "root_hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q",
+      "size_bytes": 19
+    },
+    {
+      "id": "ignore_files_are_ordinary_content",
+      "entries": [
+        {
+          "path": ".gitignore",
+          "content": "*.log\n"
+        },
+        {
+          "path": "app.log",
+          "content": "kept\n"
+        }
+      ],
+      "expect_ok": true,
+      "root_hash": "b3.69Z5EMpNo7wgrRH97phevsNYBLrv4LmLMneWmBg6ZNTy",
+      "size_bytes": 11
+    },
+    {
+      "id": "file_larger_than_one_blake3_chunk",
+      "entries": [
+        {
+          "path": "large.bin",
+          "content": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      ],
+      "expect_ok": true,
+      "root_hash": "b3.mtyChKcvQKyC9BnPtNWMk2Sxh8j2yoGvUsY6E4t1ToU",
+      "size_bytes": 4800
+    },
+    {
+      "id": "sorted_by_utf8_bytes",
+      "entries": [
+        {
+          "path": "b",
+          "content": "b"
+        },
+        {
+          "path": "a.txt",
+          "content": "a.txt"
+        },
+        {
+          "path": "a",
+          "content": "a"
+        },
+        {
+          "path": "Z",
+          "content": "Z"
+        },
+        {
+          "path": "é",
+          "content": "é"
+        },
+        {
+          "path": "🍄",
+          "content": "🍄"
+        },
+        {
+          "path": "Ａ",
+          "content": "Ａ"
+        }
+      ],
+      "expect_ok": true,
+      "root_hash": "b3.DQGJ5JWs8EXNg97kv7PUPhAHzMhC7iVibk5uV21wSWim",
+      "size_bytes": 17
+    },
+    {
+      "id": "nfd_name_hashes_as_nfc",
+      "entries": [
+        {
+          "path": "café.txt",
+          "content": "x\n"
+        }
+      ],
+      "expect_ok": true,
+      "root_hash": "b3.6QVaCK9zMw5hh4JLx2evy873uKqBf4QJ5FVAHKqmZrn8",
+      "size_bytes": 2,
+      "same_root_as": "b3.6QVaCK9zMw5hh4JLx2evy873uKqBf4QJ5FVAHKqmZrn8"
+    },
+    {
+      "id": "compatibility_glyphs_do_not_conflict",
+      "entries": [
+        {
+          "path": "A",
+          "content": "1"
+        },
+        {
+          "path": "Ａ",
+          "content": "2"
+        }
+      ],
+      "expect_ok": true,
+      "root_hash": "b3.86USuNeM96RS5m8aWPqjJnnKQdbuo5DU2ARjjwvtKhaD",
+      "size_bytes": 2
+    },
+    {
+      "id": "nfc_conflict",
+      "entries": [
+        {
+          "path": "café.txt",
+          "content": "nfc\n"
+        },
+        {
+          "path": "café.txt",
+          "content": "nfd\n"
+        }
+      ],
+      "expect_ok": false,
+      "error_code": "filename_nfc_conflict"
+    },
+    {
+      "id": "case_conflict",
+      "entries": [
+        {
+          "path": "File.txt",
+          "content": "upper\n"
+        },
+        {
+          "path": "file.txt",
+          "content": "lower\n"
+        }
+      ],
+      "expect_ok": false,
+      "error_code": "filename_portable_conflict"
+    },
+    {
+      "id": "full_case_fold_conflict",
+      "entries": [
+        {
+          "path": "Maße.txt",
+          "content": "eszett\n"
+        },
+        {
+          "path": "MASSE.txt",
+          "content": "ascii\n"
+        }
+      ],
+      "expect_ok": false,
+      "error_code": "filename_portable_conflict"
+    },
+    {
+      "id": "file_and_directory_conflict",
+      "entries": [
+        {
+          "path": "foo",
+          "content": "file\n"
+        },
+        {
+          "path": "FOO/bar.txt",
+          "content": "child\n"
+        }
+      ],
+      "expect_ok": false,
+      "error_code": "filename_portable_conflict"
+    },
+    {
+      "id": "parent_segment",
+      "entries": [
+        {
+          "path": "a/../b",
+          "content": "x"
+        }
+      ],
+      "expect_ok": false,
+      "error_code": "filename_invalid"
+    },
+    {
+      "id": "empty_segment",
+      "entries": [
+        {
+          "path": "a//b",
+          "content": "x"
+        }
+      ],
+      "expect_ok": false,
+      "error_code": "filename_invalid"
+    },
+    {
+      "id": "absolute_path",
+      "entries": [
+        {
+          "path": "/a",
+          "content": "x"
+        }
+      ],
+      "expect_ok": false,
+      "error_code": "filename_invalid"
+    },
+    {
+      "id": "backslash",
+      "entries": [
+        {
+          "path": "a\\b",
+          "content": "x"
+        }
+      ],
+      "expect_ok": false,
+      "error_code": "filename_invalid"
+    },
+    {
+      "id": "unassigned_code_point",
+      "entries": [
+        {
+          "path": "a͸",
+          "content": "x"
+        }
+      ],
+      "expect_ok": false,
+      "error_code": "filename_unassigned"
+    },
+    {
+      "id": "private_use_code_point",
+      "entries": [
+        {
+          "path": "a",
+          "content": "x"
+        }
+      ],
+      "expect_ok": false,
+      "error_code": "filename_unassigned"
+    }
+  ]
+}

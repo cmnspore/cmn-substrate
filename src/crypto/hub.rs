@@ -3,9 +3,8 @@
 //! These helpers encode a CMN public key into a DNS-safe subdomain and recover
 //! the public key from that subdomain without a database lookup.
 
-use anyhow::{Result, anyhow};
-
-use super::{KeyAlgorithm, format_key, parse_key};
+use super::Key;
+use crate::error::{Result, error, fail};
 
 /// Compute a DNS-safe cmnhub subdomain from a public key string.
 ///
@@ -30,13 +29,18 @@ use super::{KeyAlgorithm, format_key, parse_key};
 /// assert!(sub.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'));
 /// ```
 pub fn compute_hub_subdomain(public_key: &str) -> Result<String> {
-    let key = parse_key(public_key)?;
-
-    let b32 = data_encoding::BASE32_NOPAD
-        .encode(&key.bytes)
+    let key = Key::parse(public_key)?;
+    let prefix = match key.algorithm() {
+        "ed25519" => "ed",
+        other => fail!(
+            UnsupportedAlgorithm,
+            "no hub subdomain form for {other} keys"
+        ),
+    };
+    let payload = data_encoding::BASE32_NOPAD
+        .encode(&key.to_bytes()?)
         .to_ascii_lowercase();
-
-    Ok(format!("ed-{}", b32))
+    Ok(format!("{prefix}-{payload}"))
 }
 
 /// Recover the ed25519 public key from a hub subdomain.
@@ -54,27 +58,18 @@ pub fn compute_hub_subdomain(public_key: &str) -> Result<String> {
 /// assert_eq!(recovered, key);
 /// ```
 pub fn recover_pubkey_from_subdomain(subdomain: &str) -> Result<String> {
-    let b32 = subdomain
+    let payload = subdomain
         .strip_prefix("ed-")
-        .ok_or_else(|| anyhow!("Subdomain must start with 'ed-'"))?;
-
-    if b32.bytes().any(|b| b.is_ascii_uppercase()) {
-        return Err(anyhow!("Subdomain must be lowercase"));
+        .ok_or_else(|| error!(InvalidKey, "hub subdomain must start with \"ed-\""))?;
+    if payload.bytes().any(|b| b.is_ascii_uppercase()) {
+        fail!(InvalidKey, "hub subdomain must be lowercase");
     }
-
-    let key_bytes = data_encoding::BASE32_NOPAD
-        .decode(b32.to_ascii_uppercase().as_bytes())
-        .map_err(|e| anyhow!("Invalid base32 in subdomain: {}", e))?;
-    if key_bytes.len() != 32 {
-        return Err(anyhow!(
-            "Invalid ed25519 public key length in subdomain: expected 32 bytes, got {}",
-            key_bytes.len()
-        ));
-    }
-
-    super::key::validate_key_bytes(KeyAlgorithm::Ed25519, &key_bytes)?;
-
-    Ok(format_key(KeyAlgorithm::Ed25519, &key_bytes))
+    let bytes: [u8; 32] = data_encoding::BASE32_NOPAD
+        .decode(payload.to_ascii_uppercase().as_bytes())
+        .map_err(|e| error!(InvalidKey, "invalid base32 in hub subdomain: {e}"))?
+        .try_into()
+        .map_err(|_| error!(InvalidKey, "hub subdomain does not hold a 32-byte key"))?;
+    Key::from_ed25519(bytes).map(Key::into_string)
 }
 
 #[cfg(test)]

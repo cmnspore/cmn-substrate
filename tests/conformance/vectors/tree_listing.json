@@ -1,0 +1,320 @@
+{
+  "version": "cmn-conformance-v1",
+  "description": "03-spore §5.2: a tree listing is accepted only when the hash rebuilt from its files, and their total size, match the listing.",
+  "cases": [
+    {
+      "id": "valid",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.795PyqEDQZLkqaNF84KoVrC3ufDgMfZqwuxBiQcnPfid",
+        "size_bytes": 24,
+        "files": [
+          {
+            "path": "bin/run",
+            "mode": "100755",
+            "size_bytes": 10,
+            "hash": "b3.DfMHcjdi4eXM8vzfm11xPDNMoQNmu7SVgKyMGn2gG2U5"
+          },
+          {
+            "path": "ep01.mp4",
+            "mode": "100644",
+            "size_bytes": 11,
+            "hash": "b3.9z2kDEw3wMnXbrdhYCyGQT2pri1pctJACaM92DeFYsFw"
+          },
+          {
+            "path": "spore.core.json",
+            "mode": "100644",
+            "size_bytes": 3,
+            "hash": "b3.CHuAcYEnrFaqxh6gTfbbW9geV4LAx3ArdnKF4592goCR"
+          }
+        ]
+      },
+      "expect_ok": true
+    },
+    {
+      "id": "unknown_fields_are_ignored",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.795PyqEDQZLkqaNF84KoVrC3ufDgMfZqwuxBiQcnPfid",
+        "size_bytes": 24,
+        "files": [
+          {
+            "path": "bin/run",
+            "mode": "100755",
+            "size_bytes": 10,
+            "hash": "b3.DfMHcjdi4eXM8vzfm11xPDNMoQNmu7SVgKyMGn2gG2U5",
+            "media_type": "video/mp4"
+          },
+          {
+            "path": "ep01.mp4",
+            "mode": "100644",
+            "size_bytes": 11,
+            "hash": "b3.9z2kDEw3wMnXbrdhYCyGQT2pri1pctJACaM92DeFYsFw"
+          },
+          {
+            "path": "spore.core.json",
+            "mode": "100644",
+            "size_bytes": 3,
+            "hash": "b3.CHuAcYEnrFaqxh6gTfbbW9geV4LAx3ArdnKF4592goCR"
+          }
+        ],
+        "future": 1
+      },
+      "expect_ok": true
+    },
+    {
+      "id": "no_files",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.TERQ2aF5Y556p6uHuuXmd6g2KMaehRR46uYrMmu7qcS",
+        "size_bytes": 0,
+        "files": []
+      },
+      "expect_ok": true
+    },
+    {
+      "id": "file_hash_changed",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.795PyqEDQZLkqaNF84KoVrC3ufDgMfZqwuxBiQcnPfid",
+        "size_bytes": 24,
+        "files": [
+          {
+            "path": "bin/run",
+            "mode": "100755",
+            "size_bytes": 10,
+            "hash": "b3.2kAUhRdZsF9mhvSbpFyv3MB2LwA1LLZYNLQyVb8szs2R"
+          },
+          {
+            "path": "ep01.mp4",
+            "mode": "100644",
+            "size_bytes": 11,
+            "hash": "b3.9z2kDEw3wMnXbrdhYCyGQT2pri1pctJACaM92DeFYsFw"
+          },
+          {
+            "path": "spore.core.json",
+            "mode": "100644",
+            "size_bytes": 3,
+            "hash": "b3.CHuAcYEnrFaqxh6gTfbbW9geV4LAx3ArdnKF4592goCR"
+          }
+        ]
+      },
+      "expect_ok": false,
+      "error_code": "tree_hash_mismatch"
+    },
+    {
+      "id": "file_removed",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.795PyqEDQZLkqaNF84KoVrC3ufDgMfZqwuxBiQcnPfid",
+        "size_bytes": 21,
+        "files": [
+          {
+            "path": "bin/run",
+            "mode": "100755",
+            "size_bytes": 10,
+            "hash": "b3.DfMHcjdi4eXM8vzfm11xPDNMoQNmu7SVgKyMGn2gG2U5"
+          },
+          {
+            "path": "ep01.mp4",
+            "mode": "100644",
+            "size_bytes": 11,
+            "hash": "b3.9z2kDEw3wMnXbrdhYCyGQT2pri1pctJACaM92DeFYsFw"
+          }
+        ]
+      },
+      "expect_ok": false,
+      "error_code": "tree_hash_mismatch"
+    },
+    {
+      "id": "mode_changed",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.795PyqEDQZLkqaNF84KoVrC3ufDgMfZqwuxBiQcnPfid",
+        "size_bytes": 24,
+        "files": [
+          {
+            "path": "bin/run",
+            "mode": "100644",
+            "size_bytes": 10,
+            "hash": "b3.DfMHcjdi4eXM8vzfm11xPDNMoQNmu7SVgKyMGn2gG2U5"
+          },
+          {
+            "path": "ep01.mp4",
+            "mode": "100644",
+            "size_bytes": 11,
+            "hash": "b3.9z2kDEw3wMnXbrdhYCyGQT2pri1pctJACaM92DeFYsFw"
+          },
+          {
+            "path": "spore.core.json",
+            "mode": "100644",
+            "size_bytes": 3,
+            "hash": "b3.CHuAcYEnrFaqxh6gTfbbW9geV4LAx3ArdnKF4592goCR"
+          }
+        ]
+      },
+      "expect_ok": false,
+      "error_code": "tree_hash_mismatch"
+    },
+    {
+      "id": "total_size_wrong",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.795PyqEDQZLkqaNF84KoVrC3ufDgMfZqwuxBiQcnPfid",
+        "size_bytes": 25,
+        "files": [
+          {
+            "path": "bin/run",
+            "mode": "100755",
+            "size_bytes": 10,
+            "hash": "b3.DfMHcjdi4eXM8vzfm11xPDNMoQNmu7SVgKyMGn2gG2U5"
+          },
+          {
+            "path": "ep01.mp4",
+            "mode": "100644",
+            "size_bytes": 11,
+            "hash": "b3.9z2kDEw3wMnXbrdhYCyGQT2pri1pctJACaM92DeFYsFw"
+          },
+          {
+            "path": "spore.core.json",
+            "mode": "100644",
+            "size_bytes": 3,
+            "hash": "b3.CHuAcYEnrFaqxh6gTfbbW9geV4LAx3ArdnKF4592goCR"
+          }
+        ]
+      },
+      "expect_ok": false,
+      "error_code": "size_mismatch"
+    },
+    {
+      "id": "not_sorted",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.795PyqEDQZLkqaNF84KoVrC3ufDgMfZqwuxBiQcnPfid",
+        "size_bytes": 24,
+        "files": [
+          {
+            "path": "spore.core.json",
+            "mode": "100644",
+            "size_bytes": 3,
+            "hash": "b3.CHuAcYEnrFaqxh6gTfbbW9geV4LAx3ArdnKF4592goCR"
+          },
+          {
+            "path": "ep01.mp4",
+            "mode": "100644",
+            "size_bytes": 11,
+            "hash": "b3.9z2kDEw3wMnXbrdhYCyGQT2pri1pctJACaM92DeFYsFw"
+          },
+          {
+            "path": "bin/run",
+            "mode": "100755",
+            "size_bytes": 10,
+            "hash": "b3.DfMHcjdi4eXM8vzfm11xPDNMoQNmu7SVgKyMGn2gG2U5"
+          }
+        ]
+      },
+      "expect_ok": false,
+      "error_code": "tree_listing_unsorted"
+    },
+    {
+      "id": "path_escapes",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.795PyqEDQZLkqaNF84KoVrC3ufDgMfZqwuxBiQcnPfid",
+        "size_bytes": 24,
+        "files": [
+          {
+            "path": "../run",
+            "mode": "100755",
+            "size_bytes": 10,
+            "hash": "b3.DfMHcjdi4eXM8vzfm11xPDNMoQNmu7SVgKyMGn2gG2U5"
+          },
+          {
+            "path": "ep01.mp4",
+            "mode": "100644",
+            "size_bytes": 11,
+            "hash": "b3.9z2kDEw3wMnXbrdhYCyGQT2pri1pctJACaM92DeFYsFw"
+          },
+          {
+            "path": "spore.core.json",
+            "mode": "100644",
+            "size_bytes": 3,
+            "hash": "b3.CHuAcYEnrFaqxh6gTfbbW9geV4LAx3ArdnKF4592goCR"
+          }
+        ]
+      },
+      "expect_ok": false,
+      "error_code": "schema_invalid"
+    },
+    {
+      "id": "symlink_mode",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.795PyqEDQZLkqaNF84KoVrC3ufDgMfZqwuxBiQcnPfid",
+        "size_bytes": 24,
+        "files": [
+          {
+            "path": "bin/run",
+            "mode": "120000",
+            "size_bytes": 10,
+            "hash": "b3.DfMHcjdi4eXM8vzfm11xPDNMoQNmu7SVgKyMGn2gG2U5"
+          },
+          {
+            "path": "ep01.mp4",
+            "mode": "100644",
+            "size_bytes": 11,
+            "hash": "b3.9z2kDEw3wMnXbrdhYCyGQT2pri1pctJACaM92DeFYsFw"
+          },
+          {
+            "path": "spore.core.json",
+            "mode": "100644",
+            "size_bytes": 3,
+            "hash": "b3.CHuAcYEnrFaqxh6gTfbbW9geV4LAx3ArdnKF4592goCR"
+          }
+        ]
+      },
+      "expect_ok": false,
+      "error_code": "schema_invalid"
+    },
+    {
+      "id": "path_not_nfc",
+      "listing": {
+        "$schema": "https://cmn.dev/schemas/v1/tree.json",
+        "cmn": "v1/tree",
+        "algorithm": "tree_blake3_nfc",
+        "hash": "b3.795PyqEDQZLkqaNF84KoVrC3ufDgMfZqwuxBiQcnPfid",
+        "size_bytes": 10,
+        "files": [
+          {
+            "path": "café",
+            "mode": "100755",
+            "size_bytes": 10,
+            "hash": "b3.DfMHcjdi4eXM8vzfm11xPDNMoQNmu7SVgKyMGn2gG2U5"
+          }
+        ]
+      },
+      "expect_ok": false,
+      "error_code": "filename_not_nfc"
+    }
+  ]
+}

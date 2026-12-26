@@ -1,178 +1,189 @@
 {
   "version": "cmn-conformance-v1",
-  "description": "02-mycelium vectors for inventory ordering, nutrients, taste catalog, and typed manifest accessors.",
+  "description": "02-mycelium: directory content, and which of two states is current when there is no cmn.json to decide. Signatures are deterministic and made with public test seeds; never use these keys outside tests.",
+  "test_keys": {
+    "author": {
+      "seed_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "public_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+    },
+    "host": {
+      "seed_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "public_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew"
+    },
+    "third": {
+      "seed_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "public_key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h"
+    },
+    "taster": {
+      "seed_hex": "4444444444444444444444444444444444444444444444444444444444444444",
+      "public_key": "ed25519.FVdnakemjhcemfWUgNR2AERbk5Pog7zJ1UF2LjbocBUj"
+    }
+  },
   "cases": [
     {
-      "id": "inventory_nutrients_and_tastes",
+      "id": "directory",
       "mycelium": {
         "$schema": "https://cmn.dev/schemas/v1/mycelium.json",
         "capsule": {
-          "uri": "cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
+          "uri": "cmn://author.example/mycelium/b3.Hzgt8NHGiS2w4mg5jR5JrGYCz6tzCM2xJcUhVU6SK65u",
           "core": {
-            "domain": "cmn.dev",
-            "key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-            "name": "cmn.dev",
-            "synopsis": "CMN home domain",
-            "bio": "CMN reference publisher",
+            "cmn": "v1/mycelium",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "name": "Author",
+            "synopsis": "Conformance publisher",
+            "updated_at_epoch_ms": 1000,
+            "bio": "# Author",
             "nutrients": [
               {
                 "type": "lightning",
-                "address": "tips@cmn.dev",
-                "label": "Lightning"
+                "offer": "lno1qgsq",
+                "label": "BOLT12"
               },
               {
-                "type": "webpage",
-                "url": "https://cmn.dev/sponsor",
-                "label": "Sponsor"
+                "type": "future_network",
+                "handle": "author.example"
               }
             ],
-            "updated_at_epoch_ms": 1769777183174,
             "spores": [
               {
-                "id": "cmn-spec",
-                "hash": "b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-                "name": "CMN Protocol Specification",
-                "synopsis": "Spec"
+                "id": "one",
+                "hash": "b3.HhooxCV6FA3ygoNicb1Yb63mppSUFpRb4Z5q7VcSZqAv",
+                "name": "One",
+                "synopsis": "First"
               },
               {
-                "id": "cmn-tools",
-                "hash": "b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W",
-                "name": "CMN Tools",
-                "synopsis": "CMN developer tools"
+                "hash": "b3.BWGTaY416Lnbsx2oXZHsP91q3U9ypgvCC3fnwBoRodnf",
+                "name": "Two"
               }
             ],
             "tastes": [
               {
-                "hash": "b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq",
-                "target_uri": "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+                "hash": "b3.57r6R82xxtEfqU1Z43SNMmRwZdW6nwQkjjP7USHNNAz4",
+                "target_uri": "cmn://author.example/b3.HhooxCV6FA3ygoNicb1Yb63mppSUFpRb4Z5q7VcSZqAv"
               }
             ]
           },
-          "core_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+          "core_signature": "ed25519.62hQPEoJG2WXDghn7YiqEEoyrkc3s1d975UFs9aBZqxQpxhuUQALPWqeGCVqaCTmMZGa5ri8QqioT8RfTiuLaDQC"
         },
-        "capsule_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+        "capsule_signature": "ed25519.3HoJiiDGmhvew19yT7k2xMXxpXdVG16rrK6ZdzTJSKb9wgj84DfMqyPq8JC3vE4RNKBBGyr7hBTtcnHVbQ296kwL"
       },
-      "expected_uri": "cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-      "expected_domain": "cmn.dev",
-      "expected_timestamp_ms": 1769777183174,
-      "expected_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
+      "expected_valid": true,
       "expected_spore_hashes": [
-        "b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-        "b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W"
+        "b3.HhooxCV6FA3ygoNicb1Yb63mppSUFpRb4Z5q7VcSZqAv",
+        "b3.BWGTaY416Lnbsx2oXZHsP91q3U9ypgvCC3fnwBoRodnf"
       ],
       "expected_taste_targets": [
-        "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+        "cmn://author.example/b3.HhooxCV6FA3ygoNicb1Yb63mppSUFpRb4Z5q7VcSZqAv"
       ],
-      "expected_nutrient_types": ["lightning", "webpage"]
+      "expected_nutrient_types": [
+        "lightning",
+        "future_network"
+      ]
     },
     {
-      "id": "single_spore_inventory_no_tastes",
+      "id": "nothing_listed",
       "mycelium": {
         "$schema": "https://cmn.dev/schemas/v1/mycelium.json",
         "capsule": {
-          "uri": "cmn://alice.dev/mycelium/b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq",
+          "uri": "cmn://author.example/mycelium/b3.CARYUWJvf9kduoyEHSReN3eZcRYTtrbYLAvMj37yNzGk",
           "core": {
-            "domain": "alice.dev",
-            "key": "ed25519.CJfRUQxyonG6B5mnztsNUqxknbFT89DJdrdrzV9F96mU",
-            "name": "alice.dev",
-            "synopsis": "Alice publisher domain",
-            "nutrients": [],
-            "updated_at_epoch_ms": 1760000000000,
-            "spores": [
-              {
-                "id": "alice-cli",
-                "hash": "b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o",
-                "name": "Alice CLI",
-                "synopsis": "Alice command-line tool"
-              }
-            ],
-            "tastes": []
+            "cmn": "v1/mycelium",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "name": "author.example",
+            "synopsis": "",
+            "updated_at_epoch_ms": 1000
           },
-          "core_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+          "core_signature": "ed25519.4y3gaPLBSc7g6KFTNb1vdDJu2Fkh5JkmPjTbx83eWuXp8ehU3fh7aVjcCjGwwCSK3QNRgKXx35tYF9wSbDA3XkRQ"
         },
-        "capsule_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+        "capsule_signature": "ed25519.54QEoXg5nS4qbYX18jPpAbwhSNmYvnb3ADcqh36dPrHKyYw14D5wJASLQijdFdHS3oYmG3ePEpwP3UWzCsrURhQc"
       },
-      "expected_uri": "cmn://alice.dev/mycelium/b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq",
-      "expected_domain": "alice.dev",
-      "expected_timestamp_ms": 1760000000000,
-      "expected_key": "ed25519.CJfRUQxyonG6B5mnztsNUqxknbFT89DJdrdrzV9F96mU",
-      "expected_spore_hashes": ["b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o"],
+      "expected_valid": true,
+      "expected_spore_hashes": [],
       "expected_taste_targets": [],
       "expected_nutrient_types": []
     },
     {
-      "id": "nutrient_unnamed_fields_preserved",
+      "id": "hash_listed_twice",
       "mycelium": {
         "$schema": "https://cmn.dev/schemas/v1/mycelium.json",
         "capsule": {
-          "uri": "cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
+          "uri": "cmn://author.example/mycelium/b3.HdD2zhkL2JUBZTVNTZJ1u4CnBYGaWzF4uoGtcdXamLr2",
           "core": {
-            "domain": "cmn.dev",
-            "key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-            "name": "cmn.dev",
-            "synopsis": "CMN home domain",
-            "bio": "CMN reference publisher",
-            "nutrients": [
-              {
-                "type": "lightning",
-                "offer": "lno1pgqpvggzrdhkjmnfwejqundh34d8pkxs",
-                "label": "BOLT12"
-              },
-              {
-                "type": "evm",
-                "chain_id": 8453,
-                "recipient": "0x1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
-                "settlement_hint": {
-                  "finality_blocks": 12
-                }
-              },
-              {
-                "type": "future_network",
-                "handle": "alice.example"
-              }
-            ],
-            "updated_at_epoch_ms": 1769777183174,
+            "cmn": "v1/mycelium",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "name": "author.example",
+            "synopsis": "",
+            "updated_at_epoch_ms": 1000,
             "spores": [
               {
-                "id": "cmn-spec",
-                "hash": "b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-                "name": "CMN Protocol Specification",
-                "synopsis": "Spec"
+                "id": "a",
+                "hash": "b3.HhooxCV6FA3ygoNicb1Yb63mppSUFpRb4Z5q7VcSZqAv",
+                "name": "A"
               },
               {
-                "id": "cmn-tools",
-                "hash": "b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W",
-                "name": "CMN Tools",
-                "synopsis": "CMN developer tools"
-              }
-            ],
-            "tastes": [
-              {
-                "hash": "b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq",
-                "target_uri": "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+                "id": "b",
+                "hash": "b3.HhooxCV6FA3ygoNicb1Yb63mppSUFpRb4Z5q7VcSZqAv",
+                "name": "B"
               }
             ]
           },
-          "core_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+          "core_signature": "ed25519.23QmGbzipaikuyfutcBWGnXPvy58vTDAe2sspfZ68QvaNqx8swJCUqgBqPLETKfN2DNjNEV3m1aGUt4Wr3wsW9C6"
         },
-        "capsule_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+        "capsule_signature": "ed25519.5xiyoU6n3jTykGG1BDzxxkQo8syKDgsbSvtrvWRWJn91HyC1rtHBSrz1yqUUqkVboQMcgmbQTvEdpZPnf6m2RMMU"
       },
-      "expected_uri": "cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-      "expected_domain": "cmn.dev",
-      "expected_timestamp_ms": 1769777183174,
-      "expected_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-      "expected_spore_hashes": [
-        "b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-        "b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W"
-      ],
-      "expected_taste_targets": [
-        "cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
-      ],
-      "expected_nutrient_types": [
-        "lightning",
-        "evm",
-        "future_network"
-      ]
-    }, {"cmn":{"$schema":"https://cmn.dev/schemas/v1/cmn.json","capsule_signature":"ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt","capsules":[{"endpoints":[{"hash":"b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2","hashes":["b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq","b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o"],"type":"mycelium","url":"https://cmn.dev/cmn/mycelium/{hash}.json"}],"history":[],"key":"ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj","serial":1,"uri":"cmn://cmn.dev"}]},"expected_domain":"cmn.dev","expected_key":"ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj","expected_nutrient_types":["lightning","webpage"],"expected_spore_hashes":["b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2","b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W","b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq","b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o"],"expected_taste_targets":["cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"],"expected_timestamp_ms":1769777183174,"expected_uri":"cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2","id":"primary_and_two_overflow_shards","mycelium":{"$schema":"https://cmn.dev/schemas/v1/mycelium.json","capsule":{"core":{"bio":"CMN reference publisher","domain":"cmn.dev","key":"ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj","name":"cmn.dev","nutrients":[{"address":"tips@cmn.dev","label":"Lightning","type":"lightning"},{"label":"Sponsor","type":"webpage","url":"https://cmn.dev/sponsor"}],"spores":[{"hash":"b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2","id":"cmn-spec","name":"CMN Protocol Specification","synopsis":"Spec"},{"hash":"b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W","id":"cmn-tools","name":"CMN Tools","synopsis":"CMN developer tools"}],"synopsis":"CMN home domain","tastes":[{"hash":"b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq","target_uri":"cmn://cmn.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"}],"updated_at_epoch_ms":1769777183174},"core_signature":"ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt","uri":"cmn://cmn.dev/mycelium/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"},"capsule_signature":"ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"},"overflow_shards":[{"$schema":"https://cmn.dev/schemas/v1/mycelium.json","capsule":{"core":{"domain":"cmn.dev","key":"ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj","name":"cmn.dev","nutrients":[],"spores":[{"hash":"b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq","id":"overflow-0","name":"Overflow 0"}],"synopsis":"CMN home domain","tastes":[],"updated_at_epoch_ms":1769777183174},"core_signature":"ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt","uri":"cmn://cmn.dev/mycelium/b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq"},"capsule_signature":"ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"},{"$schema":"https://cmn.dev/schemas/v1/mycelium.json","capsule":{"core":{"domain":"cmn.dev","key":"ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj","name":"cmn.dev","nutrients":[],"spores":[{"hash":"b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o","id":"overflow-1","name":"Overflow 1"}],"synopsis":"CMN home domain","tastes":[],"updated_at_epoch_ms":1769777183174},"core_signature":"ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt","uri":"cmn://cmn.dev/mycelium/b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o"},"capsule_signature":"ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"}]}
+      "expected_valid": false,
+      "error_code": "duplicate_spore_hash"
+    },
+    {
+      "id": "order_newer",
+      "current": {
+        "hash": "b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+        "updated_at_epoch_ms": 10
+      },
+      "offered": {
+        "hash": "b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew",
+        "updated_at_epoch_ms": 11
+      },
+      "expected_order": "newer"
+    },
+    {
+      "id": "order_duplicate",
+      "current": {
+        "hash": "b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+        "updated_at_epoch_ms": 10
+      },
+      "offered": {
+        "hash": "b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+        "updated_at_epoch_ms": 10
+      },
+      "expected_order": "duplicate"
+    },
+    {
+      "id": "order_conflict",
+      "current": {
+        "hash": "b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+        "updated_at_epoch_ms": 10
+      },
+      "offered": {
+        "hash": "b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew",
+        "updated_at_epoch_ms": 10
+      },
+      "expected_order": "conflict"
+    },
+    {
+      "id": "order_stale",
+      "current": {
+        "hash": "b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+        "updated_at_epoch_ms": 10
+      },
+      "offered": {
+        "hash": "b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew",
+        "updated_at_epoch_ms": 9
+      },
+      "expected_order": "stale"
+    }
   ]
 }

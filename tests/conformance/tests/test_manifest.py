@@ -58,3 +58,13 @@ class ManifestTests(unittest.TestCase):
         self.write("manifest.json", {"version": checker.VERSION, "vectors": {"sample": "../sample.json"}})
         with self.assertRaisesRegex(ValueError, "invalid vector path"):
             checker.check_manifest(self.root)
+
+    def test_shared_definitions(self):
+        schemas = self.root / "schemas"
+        schemas.mkdir()
+        self.write("schemas/a.json", {"$defs": {"hash": {"type": "string"}, "only_a": {}}})
+        self.write("schemas/b.json", {"$defs": {"hash": {"type": "string"}}})
+        self.assertEqual(checker.check_shared_definitions(schemas), 2)
+        self.write("schemas/b.json", {"$defs": {"hash": {"type": "string", "minLength": 1}}})
+        with self.assertRaisesRegex(ValueError, "hash differs between a.json and b.json"):
+            checker.check_shared_definitions(schemas)

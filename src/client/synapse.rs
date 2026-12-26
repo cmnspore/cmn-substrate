@@ -1,416 +1,204 @@
-use anyhow::{Result, anyhow};
-use serde::{Deserialize, Serialize};
+//! Client of a Synapse node.
+//!
+//! A node is an index, not an authority. Documents are returned as received and
+//! have to be verified like documents from any other source.
 
-use super::{FetchOptions, apply_headers, json_from_response, text_from_response};
-use crate::BondRelation;
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
 
-const SYNAPSE_ERROR_BODY_MAX_BYTES: usize = 64 * 1024;
+use super::http::{Credential, DEFAULT_DOCUMENT_BYTES, HttpClient, Reach};
+use crate::crypto::Hash;
+use crate::error::{Result, error};
+use crate::model::{BondDirection, BondEdge, BondRelation, TasteVerdict};
+use crate::uri::{CmnUri, Domain};
 
-/// Synapse search response (Agent-First Data envelope).
-#[derive(Debug, Deserialize)]
-pub struct SearchResponse {
-    pub kind: String,
-    pub result: SearchResult,
+/// One Synapse node.
+#[derive(Debug, Clone)]
+pub struct SynapseClient {
+    http: HttpClient,
+    base_url: String,
+    credential: Option<Credential>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct SearchResult {
-    pub query: SearchResponseQuery,
-    pub spores: Vec<SearchResultItem>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SearchResponseQuery {
-    pub text: String,
-    pub domain: Option<String>,
+/// A spore as an index describes it. Nothing here is verified.
+#[derive(Debug, Clone, Deserialize, serde::Serialize)]
+pub struct SporeSummary {
+    pub uri: CmnUri,
+    pub domain: Domain,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    pub name: String,
+    pub synopsis: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub license: Option<String>,
-    pub limit: u32,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct SearchResultItem {
-    pub uri: String,
-    pub domain: String,
-    pub name: String,
-    pub synopsis: String,
-    pub license: String,
+    #[serde(default)]
     pub intent: Vec<String>,
-    pub relevance: f32,
+    /// Only in search results.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relevance: Option<f32>,
 }
 
-/// Synapse bonds response (Agent-First Data envelope).
-#[derive(Debug, Deserialize)]
-pub struct BondsResponse {
-    pub kind: String,
-    pub result: BondsResult,
+#[derive(Debug, Clone, Default)]
+pub struct SearchQuery<'a> {
+    pub text: &'a str,
+    pub domain: Option<&'a Domain>,
+    pub license: Option<&'a str>,
+    /// Required bonds: `(relation, target)`.
+    pub bonds: &'a [(BondRelation, CmnUri)],
+    pub limit: Option<u32>,
+}
+
+/// Edges of the bond graph around a spore. Nodes are content hashes.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Bonds {
+    pub edges: Vec<BondEdge<Hash>>,
+    pub truncated: bool,
+    /// Descriptions of the spores in the edges that the node knows.
     #[serde(default)]
-    pub trace: Option<BondsTrace>,
+    pub spores: Vec<SporeSummary>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct BondsResult {
-    pub query: BondsQuery,
-    pub bonds: Vec<BondNode>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct BondsQuery {
-    pub hash: String,
-    pub max_depth: u32,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct BondsTrace {
+/// A stored document and the hosts at which the node has seen it.
+#[derive(Debug, Clone, Deserialize)]
+pub struct StoredDocument {
+    /// The signed document, unchanged.
+    pub document: Value,
     #[serde(default)]
-    pub max_depth_reached: bool,
+    pub hosts: Vec<Domain>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
-pub struct BondNode {
-    pub uri: String,
-    pub domain: String,
-    pub name: String,
-    pub synopsis: String,
-    pub license: String,
-    pub intent: Vec<String>,
-    pub relation: BondRelation,
-}
-
-/// Synapse cmn response (GET /synapse/cmn/{domain}).
-#[derive(Debug, Deserialize)]
-pub struct SynapseCmnResponse {
-    pub kind: String,
-    pub result: SynapseCmnResult,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SynapseCmnResult {
-    pub query: SynapseCmnQuery,
-    pub cmn: serde_json::Value,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SynapseCmnQuery {
-    pub domain: String,
-}
-
-/// Synapse taste response (GET /synapse/taste/{hash}).
-#[derive(Debug, Deserialize)]
-pub struct SynapseTasteResponse {
-    pub kind: String,
-    pub result: SynapseTasteResult,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SynapseTasteResult {
-    pub query: SynapseTasteQuery,
-    pub taste: serde_json::Value,
+/// Verdicts of all tasters about one target.
+#[derive(Debug, Clone, Deserialize)]
+pub struct TasteReports {
+    /// Signed taste reports, unchanged.
+    pub tastes: Vec<Value>,
+    /// Number of effective verdicts, as the node counts them.
     #[serde(default)]
-    pub replicates: Vec<String>,
+    pub counts: std::collections::BTreeMap<TasteVerdict, u64>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct SynapseTasteQuery {
-    pub hash: String,
+#[derive(Debug, Clone, Deserialize, serde::Serialize)]
+pub struct PulseReceipt {
+    /// `accepted` or `duplicate`.
+    pub status: String,
+    pub uri: CmnUri,
 }
 
-/// Synapse spore response (GET /synapse/spore/{hash}).
-#[derive(Debug, Deserialize)]
-pub struct SynapseSporeResponse {
-    pub kind: String,
-    pub result: SynapseSporeResult,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SynapseSporeResult {
-    pub query: SynapseSporeQuery,
-    pub spore: serde_json::Value,
-    #[serde(default)]
-    pub replicates: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SynapseSporeQuery {
-    pub hash: String,
-}
-
-/// Synapse mycelium-by-hash response (GET /synapse/mycelium/{hash}).
-#[derive(Debug, Deserialize)]
-pub struct SynapseMyceliumByHashResponse {
-    pub kind: String,
-    pub result: SynapseMyceliumByHashResult,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SynapseMyceliumByHashResult {
-    pub query: SynapseMyceliumByHashQuery,
-    pub mycelium: serde_json::Value,
-    #[serde(default)]
-    pub replicates: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SynapseMyceliumByHashQuery {
-    pub hash: String,
-}
-
-/// Search spores via a synapse instance.
-#[allow(clippy::too_many_arguments)]
-pub async fn search(
-    client: &reqwest::Client,
-    synapse_url: &str,
-    query: &str,
-    domain: Option<&str>,
-    license: Option<&str>,
-    bond_filter: Option<&str>,
-    limit: u32,
-    opts: FetchOptions,
-) -> Result<SearchResponse> {
-    let mut url = reqwest::Url::parse(&format!(
-        "{}/synapse/search",
-        synapse_url.trim_end_matches('/')
-    ))
-    .map_err(|e| anyhow!("Invalid synapse URL: {e}"))?;
-
-    url.query_pairs_mut()
-        .append_pair("q", query)
-        .append_pair("limit", &limit.to_string());
-    if let Some(d) = domain {
-        url.query_pairs_mut().append_pair("domain", d);
-    }
-    if let Some(l) = license {
-        url.query_pairs_mut().append_pair("license", l);
-    }
-    if let Some(r) = bond_filter {
-        url.query_pairs_mut().append_pair("bonds", r);
+impl SynapseClient {
+    /// `base_url` follows the transport policy; a loopback address is also allowed.
+    pub fn new(http: HttpClient, base_url: &str, credential: Option<Credential>) -> Self {
+        Self {
+            http,
+            base_url: base_url.trim_end_matches('/').to_owned(),
+            credential,
+        }
     }
 
-    let req = apply_headers(client.get(url.as_str()), &opts);
-    let response = req.send().await?;
-
-    if response.status().as_u16() == 503 {
-        return Err(anyhow!(
-            "Search engine not configured on this synapse instance"
-        ));
-    }
-    if !response.status().is_success() {
-        return Err(anyhow!("Synapse returned HTTP {}", response.status()));
-    }
-
-    json_from_response(response, url.as_str(), opts.max_bytes).await
-}
-
-/// Fetch bond lineage from synapse.
-pub async fn fetch_lineage(
-    client: &reqwest::Client,
-    synapse_url: &str,
-    hash: &str,
-    direction: &str,
-    max_depth: u32,
-    opts: FetchOptions,
-) -> Result<BondsResponse> {
-    let url = format!(
-        "{}/synapse/spore/{}/bonds?direction={}&max_depth={}",
-        synapse_url.trim_end_matches('/'),
-        hash,
-        direction,
-        max_depth
-    );
-
-    let req = apply_headers(client.get(&url), &opts);
-    let response = req.send().await?;
-
-    if response.status().as_u16() == 404 {
-        return Err(anyhow!("Spore not found in synapse index"));
-    }
-    if !response.status().is_success() {
-        return Err(anyhow!("Synapse returned HTTP {}", response.status()));
+    fn url(&self, path: &[&str], query: &[(&str, String)]) -> Result<String> {
+        let mut url =
+            url::Url::parse(&self.base_url).map_err(|e| error!(InvalidUrl, "Synapse URL: {e}"))?;
+        url.path_segments_mut()
+            .map_err(|()| error!(InvalidUrl, "Synapse URL cannot have a path"))?
+            .pop_if_empty()
+            .push("synapse")
+            .extend(path);
+        if !query.is_empty() {
+            url.query_pairs_mut().extend_pairs(query);
+        }
+        Ok(url.into())
     }
 
-    json_from_response(response, &url, opts.max_bytes).await
-}
-
-/// Fetch taste reports for a spore from synapse.
-pub async fn fetch_taste_reports(
-    client: &reqwest::Client,
-    synapse_url: &str,
-    hash: &str,
-    opts: FetchOptions,
-) -> Result<serde_json::Value> {
-    let url = format!(
-        "{}/synapse/spore/{}/tastes",
-        synapse_url.trim_end_matches('/'),
-        hash
-    );
-
-    let req = apply_headers(client.get(&url), &opts);
-    let response = req.send().await?;
-
-    if !response.status().is_success() {
-        return Err(anyhow!("Synapse returned HTTP {}", response.status()));
-    }
-
-    json_from_response(response, &url, opts.max_bytes).await
-}
-
-/// Fetch a cmn.json document from synapse.
-///
-/// GET /synapse/cmn/{domain} → SynapseCmnResponse
-pub async fn fetch_synapse_cmn(
-    client: &reqwest::Client,
-    synapse_url: &str,
-    domain: &str,
-    opts: FetchOptions,
-) -> Result<SynapseCmnResponse> {
-    let url = format!(
-        "{}/synapse/cmn/{}",
-        synapse_url.trim_end_matches('/'),
-        domain
-    );
-
-    let req = apply_headers(client.get(&url), &opts);
-    let response = req.send().await?;
-
-    if response.status().as_u16() == 404 {
-        return Err(anyhow!(
-            "CMN entry not found in synapse for domain {}",
-            domain
-        ));
-    }
-    if !response.status().is_success() {
-        return Err(anyhow!("Synapse returned HTTP {}", response.status()));
-    }
-
-    json_from_response(response, &url, opts.max_bytes).await
-}
-
-/// Fetch a spore manifest from synapse.
-///
-/// GET /synapse/spore/{hash} → SynapseSporeResponse
-pub async fn fetch_synapse_spore(
-    client: &reqwest::Client,
-    synapse_url: &str,
-    hash: &str,
-    opts: FetchOptions,
-) -> Result<SynapseSporeResponse> {
-    let url = format!(
-        "{}/synapse/spore/{}",
-        synapse_url.trim_end_matches('/'),
-        hash
-    );
-
-    let req = apply_headers(client.get(&url), &opts);
-    let response = req.send().await?;
-
-    if response.status().as_u16() == 404 {
-        return Err(anyhow!("Spore not found in synapse"));
-    }
-    if !response.status().is_success() {
-        return Err(anyhow!("Synapse returned HTTP {}", response.status()));
-    }
-
-    json_from_response(response, &url, opts.max_bytes).await
-}
-
-/// Fetch a mycelium shard from synapse by hash.
-///
-/// GET /synapse/mycelium/{hash} → SynapseMyceliumByHashResponse
-pub async fn fetch_synapse_mycelium_by_hash(
-    client: &reqwest::Client,
-    synapse_url: &str,
-    hash: &str,
-    opts: FetchOptions,
-) -> Result<SynapseMyceliumByHashResponse> {
-    let url = format!(
-        "{}/synapse/mycelium/{}",
-        synapse_url.trim_end_matches('/'),
-        hash
-    );
-
-    let req = apply_headers(client.get(&url), &opts);
-    let response = req.send().await?;
-
-    if response.status().as_u16() == 404 {
-        return Err(anyhow!("Mycelium not found in synapse for hash {}", hash));
-    }
-    if !response.status().is_success() {
-        return Err(anyhow!("Synapse returned HTTP {}", response.status()));
-    }
-
-    json_from_response(response, &url, opts.max_bytes).await
-}
-
-/// Fetch a taste document from synapse by hash.
-///
-/// GET /synapse/taste/{hash} → SynapseTasteResponse
-pub async fn fetch_synapse_taste(
-    client: &reqwest::Client,
-    synapse_url: &str,
-    hash: &str,
-    opts: FetchOptions,
-) -> Result<SynapseTasteResponse> {
-    let url = format!(
-        "{}/synapse/taste/{}",
-        synapse_url.trim_end_matches('/'),
-        hash
-    );
-
-    let req = apply_headers(client.get(&url), &opts);
-    let response = req.send().await?;
-
-    if response.status().as_u16() == 404 {
-        return Err(anyhow!("Taste not found in synapse for hash {}", hash));
-    }
-    if !response.status().is_success() {
-        return Err(anyhow!("Synapse returned HTTP {}", response.status()));
-    }
-
-    json_from_response(response, &url, opts.max_bytes).await
-}
-
-/// Post a document (spore, mycelium, taste, cmn.json) to a synapse pulse endpoint.
-///
-/// POST /synapse/pulse with JSON body. Returns the synapse response.
-pub async fn post_synapse_pulse(
-    client: &reqwest::Client,
-    synapse_url: &str,
-    payload: &serde_json::Value,
-    opts: FetchOptions,
-) -> Result<serde_json::Value> {
-    let url = format!("{}/synapse/pulse", synapse_url.trim_end_matches('/'));
-
-    let req = apply_headers(client.post(&url).json(payload), &opts);
-    let response = req.send().await?;
-
-    if !response.status().is_success() {
-        let status = response.status();
-        let max_body = opts
-            .max_bytes
-            .unwrap_or(SYNAPSE_ERROR_BODY_MAX_BYTES)
-            .min(SYNAPSE_ERROR_BODY_MAX_BYTES);
-        let body = text_from_response(response, &url, Some(max_body))
+    async fn request<T: DeserializeOwned>(&self, url: &str, body: Option<&Value>) -> Result<T> {
+        #[derive(Deserialize)]
+        struct Envelope<T> {
+            result: T,
+        }
+        let response = self
+            .http
+            .send(
+                url,
+                self.credential.as_ref(),
+                Reach::NetworkOrLoopback,
+                body,
+            )
             .await
-            .unwrap_or_else(|e| format!("<failed to read bounded error body: {e}>"));
-        let body = strip_control_chars(&body);
-        return Err(anyhow!("Synapse returned HTTP {status}: {body}"));
+            .map_err(|e| e.context("Synapse"))?;
+        let value = response.json(DEFAULT_DOCUMENT_BYTES).await?;
+        Envelope::<T>::deserialize(value)
+            .map(|envelope| envelope.result)
+            .map_err(|e| error!(SchemaInvalid, "unexpected Synapse response: {e}"))
     }
 
-    json_from_response(response, &url, opts.max_bytes).await
-}
+    pub async fn search(&self, query: &SearchQuery<'_>) -> Result<Vec<SporeSummary>> {
+        #[derive(Deserialize)]
+        struct Found {
+            spores: Vec<SporeSummary>,
+        }
+        let mut pairs = vec![("q", query.text.to_owned())];
+        pairs.extend(query.limit.map(|limit| ("limit", limit.to_string())));
+        pairs.extend(query.domain.map(|domain| ("domain", domain.to_string())));
+        pairs.extend(query.license.map(|license| ("license", license.to_owned())));
+        for (relation, uri) in query.bonds {
+            pairs.push(("bond", format!("{relation}:{uri}")));
+        }
+        self.request::<Found>(&self.url(&["search"], &pairs)?, None)
+            .await
+            .map(|found| found.spores)
+    }
 
-fn strip_control_chars(value: &str) -> String {
-    value.chars().filter(|c| !c.is_control()).collect()
-}
+    pub async fn bonds(
+        &self,
+        spore: &Hash,
+        direction: BondDirection,
+        relations: &[BondRelation],
+        max_depth: u32,
+    ) -> Result<Bonds> {
+        let direction = match direction {
+            BondDirection::Outbound => "outbound",
+            BondDirection::Inbound => "inbound",
+        };
+        let mut pairs = vec![
+            ("direction", direction.to_owned()),
+            ("max_depth", max_depth.to_string()),
+        ];
+        pairs.extend(relations.iter().map(|r| ("relation", r.to_string())));
+        self.request(&self.url(&["spore", spore, "bonds"], &pairs)?, None)
+            .await
+    }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    pub async fn domain_entry(&self, domain: &Domain) -> Result<StoredDocument> {
+        self.request(&self.url(&["cmn", domain], &[])?, None).await
+    }
 
-    #[test]
-    fn strip_control_chars_removes_terminal_controls() {
-        assert_eq!(
-            strip_control_chars("bad\u{1b}[31m\nnext\tline"),
-            "bad[31mnextline"
-        );
+    pub async fn spore(&self, hash: &Hash) -> Result<StoredDocument> {
+        self.request(&self.url(&["spore", hash], &[])?, None).await
+    }
+
+    pub async fn mycelium(&self, hash: &Hash) -> Result<StoredDocument> {
+        self.request(&self.url(&["mycelium", hash], &[])?, None)
+            .await
+    }
+
+    pub async fn taste(&self, hash: &Hash) -> Result<StoredDocument> {
+        self.request(&self.url(&["taste", hash], &[])?, None).await
+    }
+
+    /// Taste reports about a spore.
+    pub async fn spore_tastes(&self, spore: &Hash) -> Result<TasteReports> {
+        self.request(&self.url(&["spore", spore, "tastes"], &[])?, None)
+            .await
+    }
+
+    /// What the node says about itself, from `/health` next to the API.
+    pub async fn health(&self) -> Result<Value> {
+        let url = format!("{}/health", self.base_url.trim_end_matches('/'));
+        self.request(&url, None).await
+    }
+
+    /// Notify the node of a signed document.
+    pub async fn pulse(&self, document: &Value) -> Result<PulseReceipt> {
+        self.request(&self.url(&["pulse"], &[])?, Some(document))
+            .await
     }
 }

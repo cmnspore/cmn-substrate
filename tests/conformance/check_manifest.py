@@ -45,10 +45,29 @@ def check_manifest(root: Path) -> None:
             raise ValueError(path + ": duplicate case id")
 
 
+def check_shared_definitions(schemas: Path) -> int:
+    """Each schema is self-contained, so equally named $defs must be identical."""
+    seen = {}
+    paths = sorted(schemas.glob("*.json"))
+    if not paths:
+        raise ValueError("no schemas in " + str(schemas))
+    for path in paths:
+        for name, definition in json.loads(path.read_text(encoding="utf-8")).get("$defs", {}).items():
+            first, expected = seen.setdefault(name, (path.name, definition))
+            if definition != expected:
+                raise ValueError(f"$defs/{name} differs between {first} and {path.name}")
+    return len(paths)
+
+
 if __name__ == "__main__":
+    ROOT = Path(__file__).resolve().parent
+    # A copy of this suite outside the specification has no schemas beside it.
+    SCHEMAS = ROOT.parents[1] / "schemas" / "v1"
     try:
-        check_manifest(Path(__file__).resolve().parent)
+        check_manifest(ROOT)
+        checked = check_shared_definitions(SCHEMAS) if SCHEMAS.is_dir() else 0
     except (OSError, ValueError, TypeError, AttributeError) as error:
         print("Conformance check failed: " + str(error), file=sys.stderr)
         sys.exit(1)
     print("Conformance manifest is consistent")
+    print(f"Shared schema definitions agree across {checked} schemas" if checked else "Schemas are not in this copy; shared definitions were not checked")

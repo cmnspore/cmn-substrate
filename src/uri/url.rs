@@ -1,71 +1,79 @@
-use anyhow::{Result, anyhow, bail};
+//! Which URLs the HTTP transport may request.
 
-/// Normalize and validate an HTTP(S) URL against SSRF and scheme injection.
-pub fn normalize_and_validate_url(raw: &str) -> Result<String> {
-    let trimmed = raw.trim();
-    let parsed =
-        url::Url::parse(trimmed).map_err(|e| anyhow!("Invalid URL '{}': {}", trimmed, e))?;
+use std::net::IpAddr;
 
-    if !parsed.username().is_empty() || parsed.password().is_some() {
-        bail!("URL must not include userinfo: {}", trimmed);
-    }
+use crate::error::{Result, error, fail};
 
-    let host = parsed
-        .host()
-        .ok_or_else(|| anyhow!("Empty hostname in URL: {}", trimmed))?;
-
-    match host {
-        url::Host::Ipv4(v4) => {
-            if parsed.scheme() != "https" {
-                bail!("URL with IP address must use https://: {}", trimmed);
-            }
-            if !is_public_ip(std::net::IpAddr::V4(v4)) {
-                bail!("URL targets private/reserved IP: {}", trimmed);
-            }
-        }
-        url::Host::Ipv6(v6) => {
-            if parsed.scheme() != "https" {
-                bail!("URL with IP address must use https://: {}", trimmed);
-            }
-            if !is_public_ip(std::net::IpAddr::V6(v6)) {
-                bail!("URL targets private/reserved IP: {}", trimmed);
-            }
-        }
-        url::Host::Domain(domain) => {
-            let d = domain.to_ascii_lowercase();
-            let is_onion_or_i2p = d.ends_with(".onion") || d.ends_with(".i2p");
-            match parsed.scheme() {
-                "https" => {}
-                "http" if is_onion_or_i2p => {}
-                "http" => bail!("HTTP only allowed for .onion/.i2p domains, got: {}", d),
-                _ => bail!(
-                    "URL must use https:// (or http:// for .onion/.i2p): {}",
-                    trimmed
-                ),
-            }
-
-            let trimmed_d = d.trim_end_matches('.');
-            if trimmed_d.is_empty()
-                || trimmed_d == "localhost"
-                || trimmed_d.ends_with(".localhost")
-                || (!trimmed_d.contains('.') && !is_onion_or_i2p)
-            {
-                if trimmed_d == "localhost" || trimmed_d.ends_with(".localhost") {
-                    bail!("URL targets localhost: {}", trimmed);
-                } else {
-                    bail!("URL hostname must be a fully qualified domain: {}", trimmed);
-                }
-            }
-        }
-    }
-
-    Ok(parsed.as_str().trim_end_matches('/').to_string())
+/// A network whose hosts can only be reached through its own proxy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum HiddenNetwork {
+    Onion,
+    I2p,
 }
 
-/// Check whether an IP address is routable on the public internet.
-pub fn is_public_ip(ip: std::net::IpAddr) -> bool {
-    use std::net::IpAddr;
+impl HiddenNetwork {
+    pub fn of_host(host: &str) -> Option<Self> {
+        let host = host.trim_end_matches('.').to_ascii_lowercase();
+        if host.ends_with(".onion") {
+            Some(Self::Onion)
+        } else if host.ends_with(".i2p") {
+            Some(Self::I2p)
+        } else {
+            None
+        }
+    }
 
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Onion => "onion",
+            Self::I2p => "i2p",
+        }
+    }
+}
+
+/// Check that a client may request this URL: `https`, or `http` for hosts in
+/// `.onion` and `.i2p`; no credentials; and no literal private address.
+///
+/// The result is the parsed form of the URL. Names that resolve to private
+/// addresses are the HTTP client's concern.
+pub fn check_transport_url(raw: &str) -> Result<url::Url> {
+    let parsed = url::Url::parse(raw).map_err(|e| error!(InvalidUrl, "{raw:?}: {e}"))?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        // The URL is not repeated here, because it holds a credential.
+        fail!(InvalidUrl, "URL must not contain a user name or password");
+    }
+    let hidden = parsed
+        .host_str()
+        .is_some_and(|host| HiddenNetwork::of_host(host).is_some());
+    match parsed.scheme() {
+        "https" => {}
+        "http" if hidden => {}
+        _ => fail!(
+            InsecureUrl,
+            "{raw:?} must use https (or http for .onion and .i2p hosts)"
+        ),
+    }
+    let address = match parsed.host() {
+        None => fail!(InvalidUrl, "{raw:?} has no host"),
+        Some(url::Host::Ipv4(address)) => Some(IpAddr::V4(address)),
+        Some(url::Host::Ipv6(address)) => Some(IpAddr::V6(address)),
+        Some(url::Host::Domain(name)) => {
+            let name = name.trim_end_matches('.');
+            if !name.contains('.') || name.ends_with(".localhost") {
+                fail!(PrivateAddress, "{raw:?} names a local host");
+            }
+            None
+        }
+    };
+    if address.is_some_and(|address| !is_public_ip(address)) {
+        fail!(PrivateAddress, "{raw:?} is a private or reserved address");
+    }
+    Ok(parsed)
+}
+
+/// Whether an address is routable on the public internet.
+pub fn is_public_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => {
             let octets = v4.octets();
@@ -78,184 +86,74 @@ pub fn is_public_ip(ip: std::net::IpAddr) -> bool {
                 && !v4.is_documentation()
                 && octets[0] != 0
                 && !(octets[0] == 100 && (octets[1] & 0xC0) == 64)
+                && !(octets[0] == 192 && octets[1] == 0 && octets[2] == 0)
                 && !(octets[0] == 198 && (octets[1] == 18 || octets[1] == 19))
                 && octets[0] < 240
         }
         IpAddr::V6(v6) => {
+            let segments = v6.segments();
+            // Addresses that carry an IPv4 address are judged by that address.
+            let embedded = |high: u16, low: u16| {
+                let [a, b] = high.to_be_bytes();
+                let [c, d] = low.to_be_bytes();
+                is_public_ip(IpAddr::V4([a, b, c, d].into()))
+            };
             if let Some(v4) = v6.to_ipv4_mapped() {
                 return is_public_ip(IpAddr::V4(v4));
             }
-
-            let segments = v6.segments();
+            if segments[..6] == [0x64, 0xff9b, 0, 0, 0, 0] {
+                return embedded(segments[6], segments[7]);
+            }
+            if segments[0] == 0x2002 {
+                return embedded(segments[1], segments[2]);
+            }
             !v6.is_loopback()
                 && !v6.is_unspecified()
                 && !v6.is_multicast()
-                && !((segments[0] == 0x2001) && (segments[1] == 0x0db8))
+                && segments[..6] != [0; 6]
+                && !(segments[0] == 0x2001 && segments[1] == 0x0db8)
                 && (segments[0] & 0xfe00) != 0xfc00
                 && (segments[0] & 0xffc0) != 0xfe80
+                && (segments[0] & 0xffc0) != 0xfec0
         }
     }
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#[allow(clippy::unwrap_used)]
 mod tests {
-
     use super::*;
+    use crate::ErrorCode;
 
     #[test]
-    fn test_normalize_and_validate_url_valid_https() {
-        assert_eq!(
-            normalize_and_validate_url("https://api.example.com/svc").unwrap(),
-            "https://api.example.com/svc"
-        );
+    fn literal_private_addresses_are_refused() {
+        for url in [
+            "https://127.0.0.1/x",
+            "https://10.0.0.1",
+            "https://100.64.0.1",
+            "https://169.254.169.254/latest",
+            "https://203.0.113.10",
+            "https://[::1]/",
+            "https://[::7f00:1]/",
+            "https://[fe80::1]/",
+            "https://[fd00::1]/",
+            "https://[::ffff:192.168.0.1]/",
+            "https://[64:ff9b::a00:1]/",
+            "https://[2002:7f00:1::]/",
+            "https://localhost/x",
+            "https://a.localhost/x",
+            "https://intranet/x",
+        ] {
+            let code = check_transport_url(url).unwrap_err().code();
+            assert_eq!(code, ErrorCode::PrivateAddress, "{url}");
+        }
+        assert!(check_transport_url("https://1.1.1.1/x").is_ok());
+        assert!(check_transport_url("https://[2606:4700::1111]/x").is_ok());
     }
 
     #[test]
-    fn test_normalize_and_validate_url_strips_trailing_slash() {
-        assert_eq!(
-            normalize_and_validate_url("https://api.example.com/svc/").unwrap(),
-            "https://api.example.com/svc"
-        );
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_allows_http_onion() {
-        assert_eq!(
-            normalize_and_validate_url("http://abc123.onion/svc").unwrap(),
-            "http://abc123.onion/svc"
-        );
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_allows_http_i2p() {
-        assert_eq!(
-            normalize_and_validate_url("http://site.i2p/svc").unwrap(),
-            "http://site.i2p/svc"
-        );
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_rejects_http_clearnet() {
-        assert!(normalize_and_validate_url("http://api.example.com/svc").is_err());
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_rejects_file_scheme() {
-        assert!(normalize_and_validate_url("file:///etc/passwd").is_err());
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_rejects_javascript() {
-        assert!(normalize_and_validate_url("javascript:alert(1)").is_err());
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_rejects_localhost() {
-        assert!(normalize_and_validate_url("https://localhost/svc").is_err());
-        assert!(normalize_and_validate_url("https://127.0.0.1/svc").is_err());
-        assert!(normalize_and_validate_url("https://127.1.2.3/svc").is_err());
-        assert!(normalize_and_validate_url("https://[::1]/svc").is_err());
-        assert!(normalize_and_validate_url("https://0.0.0.0/svc").is_err());
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_rejects_private_ips() {
-        assert!(normalize_and_validate_url("https://10.0.0.1/svc").is_err());
-        assert!(normalize_and_validate_url("https://172.16.0.1/svc").is_err());
-        assert!(normalize_and_validate_url("https://172.31.255.1/svc").is_err());
-        assert!(normalize_and_validate_url("https://192.168.1.1/svc").is_err());
-        assert!(normalize_and_validate_url("https://169.254.0.1/svc").is_err());
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_rejects_ipv4_mapped_ipv6() {
-        assert!(normalize_and_validate_url("https://[::ffff:127.0.0.1]/svc").is_err());
-        assert!(normalize_and_validate_url("https://[::ffff:10.0.0.1]/svc").is_err());
-        assert!(normalize_and_validate_url("https://[::ffff:192.168.1.1]/svc").is_err());
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_allows_public_ips() {
-        assert!(normalize_and_validate_url("https://8.8.8.8/svc").is_ok());
-        assert!(normalize_and_validate_url("https://1.1.1.1/svc").is_ok());
-        assert!(normalize_and_validate_url("https://[2606:4700:4700::1111]/svc").is_ok());
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_rejects_localhost_variants() {
-        assert!(normalize_and_validate_url("https://localhost./svc").is_err());
-        assert!(normalize_and_validate_url("https://sub.localhost/svc").is_err());
-        assert!(normalize_and_validate_url("https://sub.localhost./svc").is_err());
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_rejects_bare_hostname() {
-        assert!(normalize_and_validate_url("https://internal-service/api").is_err());
-    }
-
-    #[test]
-    fn test_normalize_and_validate_url_rejects_userinfo() {
-        assert!(normalize_and_validate_url("https://a.com@127.0.0.1/svc").is_err());
-        assert!(normalize_and_validate_url("https://user:pass@example.com/svc").is_err());
-    }
-
-    #[test]
-    fn test_is_public_ip_v4() {
-        use std::net::{IpAddr, Ipv4Addr};
-
-        assert!(is_public_ip(IpAddr::V4(Ipv4Addr::new(8, 8, 8, 8))));
-        assert!(is_public_ip(IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1))));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1))));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(172, 16, 0, 1))));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(192, 168, 1, 1))));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::LOCALHOST)));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(169, 254, 1, 1))));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::UNSPECIFIED)));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::BROADCAST)));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(0, 1, 2, 3))));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(100, 64, 0, 1))));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(224, 0, 0, 1))));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1))));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(198, 18, 0, 1))));
-        assert!(!is_public_ip(IpAddr::V4(Ipv4Addr::new(240, 0, 0, 1))));
-    }
-
-    #[test]
-    fn test_is_public_ip_v6() {
-        use std::net::{IpAddr, Ipv6Addr};
-
-        assert!(is_public_ip(IpAddr::V6(Ipv6Addr::new(
-            0x2606, 0x4700, 0x4700, 0, 0, 0, 0, 0x1111
-        ))));
-        assert!(!is_public_ip(IpAddr::V6(Ipv6Addr::LOCALHOST)));
-        assert!(!is_public_ip(IpAddr::V6(Ipv6Addr::UNSPECIFIED)));
-        assert!(!is_public_ip(IpAddr::V6(Ipv6Addr::new(
-            0xff02, 0, 0, 0, 0, 0, 0, 1
-        ))));
-        assert!(!is_public_ip(IpAddr::V6(Ipv6Addr::new(
-            0x2001, 0x0db8, 0, 0, 0, 0, 0, 1
-        ))));
-        assert!(!is_public_ip(IpAddr::V6(Ipv6Addr::new(
-            0xfd00, 0, 0, 0, 0, 0, 0, 1
-        ))));
-        assert!(!is_public_ip(IpAddr::V6(Ipv6Addr::new(
-            0xfe80, 0, 0, 0, 0, 0, 0, 1
-        ))));
-    }
-
-    #[test]
-    fn test_is_public_ip_v4_mapped_v6() {
-        use std::net::{IpAddr, Ipv6Addr};
-
-        assert!(!is_public_ip(IpAddr::V6(Ipv6Addr::new(
-            0, 0, 0, 0, 0, 0xffff, 0x7f00, 0x0001
-        ))));
-        assert!(!is_public_ip(IpAddr::V6(Ipv6Addr::new(
-            0, 0, 0, 0, 0, 0xffff, 0x0a00, 0x0001
-        ))));
-        assert!(is_public_ip(IpAddr::V6(Ipv6Addr::new(
-            0, 0, 0, 0, 0, 0xffff, 0x0808, 0x0808
-        ))));
+    fn credentials_are_not_repeated_in_the_error() {
+        let error = check_transport_url("https://user:hunter2@example.com").unwrap_err();
+        assert!(!error.to_string().contains("hunter2"));
     }
 }

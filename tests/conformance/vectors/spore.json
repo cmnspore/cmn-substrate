@@ -1,151 +1,500 @@
 {
   "version": "cmn-conformance-v1",
-  "description": "03-spore vectors for typed distribution handling, spawned_from lineage helpers, and follows bond semantics.",
+  "description": "03-spore: bonds and distribution of a spore, and the check of delivered files against core.tree and core.size_bytes. Signatures are deterministic and made with public test seeds; never use these keys outside tests.",
+  "test_keys": {
+    "author": {
+      "seed_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "public_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+    },
+    "host": {
+      "seed_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "public_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew"
+    },
+    "third": {
+      "seed_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "public_key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h"
+    },
+    "taster": {
+      "seed_hex": "4444444444444444444444444444444444444444444444444444444444444444",
+      "public_key": "ed25519.FVdnakemjhcemfWUgNR2AERbk5Pog7zJ1UF2LjbocBUj"
+    }
+  },
   "cases": [
     {
-      "id": "spawned_from_archive_and_git",
+      "id": "bonds_and_distribution",
       "spore": {
         "$schema": "https://cmn.dev/schemas/v1/spore.json",
         "capsule": {
-          "uri": "cmn://example.com/b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W",
+          "uri": "cmn://author.example/b3.B1j3vY7dLcJo2svqoCdhocjKdJ9TiB7VYurd6iv55caL",
           "core": {
-            "id": "search-strain",
-            "name": "Search Strain",
-            "domain": "example.com",
-            "key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-            "synopsis": "Search convention",
-            "intent": ["Defines search behavior"],
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
             "license": "MIT",
-            "mutations": ["Added search endpoint requirements"],
-            "size_bytes": 24576,
-            "updated_at_epoch_ms": 1700000000000,
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
             "bonds": [
               {
                 "relation": "follows",
-                "uri": "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+                "uri": "cmn://root.example/b3.4v2WBQzemh6Ym4J3ETsNCnrLapG3Smnk1oLACbX5bVkF"
               },
               {
                 "relation": "spawned_from",
-                "uri": "cmn://parent.dev/b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq"
+                "uri": "cmn://parent.example/b3.AbeyZaMEbwFuqDHhXdagm5uDR9wnvfQtm9qbiYYPnUJQ"
               },
               {
                 "relation": "follows",
-                "uri": "cmn://strain.dev/b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o",
+                "uri": "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49",
                 "id": "strain-parent",
-                "reason": "Child strain inherits parent requirements"
+                "reason": "Implements it",
+                "with": {
+                  "chains": [
+                    8453
+                  ]
+                }
               }
             ],
             "tree": {
-              "algorithm": "blob_tree_blake3_nfc",
-              "exclude_names": [".git", ".cmn"],
-              "follow_rules": [".gitignore"]
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
             }
           },
-          "core_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt",
+          "core_signature": "ed25519.xqoyqjnSTbQBkiKb2iVqxDg35Td53usWESnWC5bYNv2vQgVbaQQBpDz6D9weeM4NDpbFvfdyET4kK73YHQLRRfu",
+          "access": "public",
+          "replicable": true,
           "dist": [
             {
               "type": "archive"
             },
             {
+              "type": "tree"
+            },
+            {
               "type": "git",
-              "url": "https://github.com/example/search-strain.git",
-              "ref": "main"
+              "url": "https://git.example/author/signed-test",
+              "ref": "v1"
+            },
+            {
+              "type": "example.p2p",
+              "topic": "x"
             }
           ]
         },
-        "capsule_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+        "capsule_signature": "ed25519.54onf1GTdi6RxpNR27vhHMeTZTWywPYLiRQvnURhNu1nKGQCiWiq1gejeN4Yn5GAwzBsHxCE3ovHdVrvT5egJxTp"
       },
-      "cmn": {
-        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
-        "capsules": [
-          {
-            "uri": "cmn://example.com",
-            "serial": 1,
-            "key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-            "history": [],
-            "endpoints": [
-              {
-                "type": "archive",
-                "url": "https://example.com/cmn/archive/{hash}.tar.zst",
-                "format": "tar+zstd",
-                "delta_url": "https://example.com/cmn/archive/{hash}.from.{old_hash}.tar.zst"
-              }
-            ]
-          }
-        ],
-        "capsule_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
-      },
-      "expected_uri": "cmn://example.com/b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W",
-      "expected_domain": "example.com",
-      "expected_timestamp_ms": 1700000000000,
-      "expected_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-      "expected_spawned_from_uri": "cmn://parent.dev/b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq",
-      "expected_spawned_from_hash": "b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq",
-      "expected_dist_types": ["archive", "git"],
-      "expected_followed_uris": [
-        "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-        "cmn://strain.dev/b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o"
+      "expected_dist_types": [
+        "archive",
+        "tree",
+        "git",
+        "example.p2p"
       ],
-      "expected_git_url": "https://github.com/example/search-strain.git",
-      "expected_git_ref": "main",
-      "resolve_hash": "b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W",
-      "resolve_old_hash": "b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq",
-      "expected_archive_url": "https://example.com/cmn/archive/b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W.tar.zst",
-      "expected_archive_delta_url": "https://example.com/cmn/archive/b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W.from.b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq.tar.zst"
+      "expected_followed_uris": [
+        "cmn://root.example/b3.4v2WBQzemh6Ym4J3ETsNCnrLapG3Smnk1oLACbX5bVkF",
+        "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49"
+      ],
+      "expected_spawned_from_uri": "cmn://parent.example/b3.AbeyZaMEbwFuqDHhXdagm5uDR9wnvfQtm9qbiYYPnUJQ"
     },
     {
-      "id": "extension_dist_types_preserved",
+      "id": "content_matches",
+      "files": [
+        {
+          "path": "README.md",
+          "content": "hello\n"
+        },
+        {
+          "path": "src/main.rs",
+          "content": "fn main() {}\n"
+        }
+      ],
       "spore": {
         "$schema": "https://cmn.dev/schemas/v1/spore.json",
         "capsule": {
-          "uri": "cmn://downloads.dev/b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o",
+          "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
           "core": {
-            "id": "downloads-bundle",
-            "name": "Downloads Bundle",
-            "domain": "downloads.dev",
-            "key": "ed25519.CJfRUQxyonG6B5mnztsNUqxknbFT89DJdrdrzV9F96mU",
-            "synopsis": "Distribution bundle",
-            "intent": ["Ships content via custom transports"],
-            "license": "Apache-2.0",
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
             "mutations": [],
-            "size_bytes": 8192,
-            "updated_at_epoch_ms": 1705000000000,
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
             "bonds": [],
             "tree": {
-              "algorithm": "blob_tree_blake3_nfc",
-              "exclude_names": [],
-              "follow_rules": []
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
             }
           },
-          "core_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt",
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
           "dist": [
             {
-              "type": "s3",
-              "url": "https://downloads.dev/spore/{hash}.zip"
-            },
-            {
-              "type": "ipfs",
-              "cid": "ipfs://bafybeigdyrzt5m4examplecid"
+              "type": "archive"
             }
           ]
         },
-        "capsule_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+        "capsule_signature": "ed25519.4D2fpLhrys5ihVjLZrymi7PseRYd3FwZNw4xrpb22SHK8xgVNAndX6KqYeC759hnS4GHLZQ192tqUWBnhftwx6Je"
       },
-      "cmn": null,
-      "expected_uri": "cmn://downloads.dev/b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o",
-      "expected_domain": "downloads.dev",
-      "expected_timestamp_ms": 1705000000000,
-      "expected_key": "ed25519.CJfRUQxyonG6B5mnztsNUqxknbFT89DJdrdrzV9F96mU",
-      "expected_spawned_from_uri": null,
-      "expected_spawned_from_hash": null,
-      "expected_dist_types": ["s3", "ipfs"],
-      "expected_followed_uris": [],
-      "expected_git_url": null,
-      "expected_git_ref": null,
-      "resolve_hash": null,
-      "resolve_old_hash": null,
-      "expected_archive_url": null,
-      "expected_archive_delta_url": null
+      "expected_content_valid": true
+    },
+    {
+      "id": "content_with_entry",
+      "files": [
+        {
+          "path": "ep01.mp4",
+          "content": "video bytes"
+        },
+        {
+          "path": "spore.core.json",
+          "content": "{}\n"
+        }
+      ],
+      "spore": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.HRPUjxJUmXu98mYGC5APsAQMXNpAsEVwSdTyEZkN19HY",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 14,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.7Vi74U1T7KpmvWFa1978Uu19jRaCTu16Q59S8KGR4y6Z",
+              "entry": "ep01.mp4",
+              "media_type": "video/mp4"
+            }
+          },
+          "core_signature": "ed25519.3UV9jL5ZhNNq9AkipTQv4v4LeyEf85ZfR6WXa279R5qRuasEAusejDv4NvW1x2tsJNR25PGVVQdin5zDaFybogrf",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.3eXh7UWVcaPpyCfEBPL9cZjKpfv7PwktaEPFj7JrMCZcRcdeUxKYE8JAPWrwL55uuaeXFkENzZtZUsX4RHVny2DM"
+      },
+      "expected_content_valid": true
+    },
+    {
+      "id": "content_empty_with_zero_size",
+      "files": [],
+      "spore": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.2qteRGUJvoRVH7NwGzEgMoQB2NA8wb7qzWynmtG1oroK",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 0,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.TERQ2aF5Y556p6uHuuXmd6g2KMaehRR46uYrMmu7qcS"
+            }
+          },
+          "core_signature": "ed25519.yXtuXarmLTsDC7GvpWyx6neUKqvsBAeHLUVChJU9TFAVt3cFXafjTNKjToH6mjH2uu6pK3V1bVdX7fhq9fqacmv",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.2rSVUBK9KiwcExs1WceZXuku3QQ484ZzdP14ZdPv5So7kwQxtL4TiitGU28MgdXT7KqW5VGsR8sZAmUYu442QoUr"
+      },
+      "expected_content_valid": true
+    },
+    {
+      "id": "content_changed",
+      "files": [
+        {
+          "path": "README.md",
+          "content": "hellO\n"
+        },
+        {
+          "path": "src/main.rs",
+          "content": "fn main() {}\n"
+        }
+      ],
+      "spore": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.4D2fpLhrys5ihVjLZrymi7PseRYd3FwZNw4xrpb22SHK8xgVNAndX6KqYeC759hnS4GHLZQ192tqUWBnhftwx6Je"
+      },
+      "expected_content_valid": false,
+      "error_code": "tree_hash_mismatch"
+    },
+    {
+      "id": "extra_file_delivered",
+      "files": [
+        {
+          "path": "README.md",
+          "content": "hello\n"
+        },
+        {
+          "path": "src/main.rs",
+          "content": "fn main() {}\n"
+        },
+        {
+          "path": ".gitignore",
+          "content": "*\n"
+        }
+      ],
+      "spore": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.4D2fpLhrys5ihVjLZrymi7PseRYd3FwZNw4xrpb22SHK8xgVNAndX6KqYeC759hnS4GHLZQ192tqUWBnhftwx6Je"
+      },
+      "expected_content_valid": false,
+      "error_code": "tree_hash_mismatch"
+    },
+    {
+      "id": "size_wrong",
+      "files": [
+        {
+          "path": "README.md",
+          "content": "hello\n"
+        },
+        {
+          "path": "src/main.rs",
+          "content": "fn main() {}\n"
+        }
+      ],
+      "spore": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.6iXbNiR9ApuJv1K4c45DocP9fobGZvHhx51U27q9RGpr",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 1,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.6gv2eYQTfzLnsiJ9WnrnhU5UBqiquJP1fs5nRrw5UzodNFPNx6SeqxagBP92GYd5eNabQfiv382SLDY2krSrR3N",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.3r9RhUCjLzL7z8DFxv5EkB1pLLRq76gMrUtTFiSPXKAazbnVe54g3QeLdUcoyEtmSDRzrMppjv94o6KUcoNYjZuc"
+      },
+      "expected_content_valid": false,
+      "error_code": "size_mismatch"
+    },
+    {
+      "id": "size_zero_is_not_a_wildcard",
+      "files": [
+        {
+          "path": "README.md",
+          "content": "hello\n"
+        },
+        {
+          "path": "src/main.rs",
+          "content": "fn main() {}\n"
+        }
+      ],
+      "spore": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.3pddwJGCrYSEnk8gS61JEJW7H1pVXwRDTQ6Mie8wASd5",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 0,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.4w2PX8BG2AYDsj8XpzcvuT8K8FLYgNki8rYsAovneTeKAgJeDred8JfLn89asUAQJp1h1Xc9wMxKRh5JFdroHKeR",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.TXucbzeEkHQdgouBs4UaHgXi7QJeDTtvNZDUdMvKCb66ddeMbvhp3emgXgsdzWHEL2tFY969d6EbzyMMZXQjhfL"
+      },
+      "expected_content_valid": false,
+      "error_code": "size_mismatch"
+    },
+    {
+      "id": "entry_missing",
+      "files": [
+        {
+          "path": "README.md",
+          "content": "hello\n"
+        },
+        {
+          "path": "src/main.rs",
+          "content": "fn main() {}\n"
+        }
+      ],
+      "spore": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.3uSfwNsC3fBUps58eQVRNPmzij1ETETDx9TgSGL1K1dw",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q",
+              "entry": "index.html"
+            }
+          },
+          "core_signature": "ed25519.5qLLyf79kF31fx7Mew32LNgNj4k13TAtdNT4zjw34eGCvc8W4XXbbiQgiKMaWuCMJHSh2yCTkcrAVBeZ2TGj7eDi",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.LP42aXEpJgZvKg5FwKQ9enSJ7YV9JvNmHXJuSp1jWspXfCW2bitaTJQhADM6XjjpvuGtzSi1DGEcxY9b6iqm8BF"
+      },
+      "expected_content_valid": false,
+      "error_code": "tree_entry_missing"
     }
   ]
 }

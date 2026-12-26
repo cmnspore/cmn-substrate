@@ -2,247 +2,345 @@
   "$id": "https://cmn.dev/schemas/v1/cmn.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "CMN Domain Entry Point",
+  "description": "The signed state of one domain, served at /.well-known/cmn.json.",
   "type": "object",
-  "required": ["$schema", "capsules", "capsule_signature"],
+  "required": [
+    "$schema",
+    "core",
+    "core_signature"
+  ],
   "properties": {
     "$schema": {
-      "const": "https://cmn.dev/schemas/v1/cmn.json"
+      "type": "string",
+      "pattern": "(?:^|/)v1/cmn\\.json$",
+      "description": "Schema hint for editors and validators. Only the version segment and filename are significant; the host is not."
     },
-    "capsules": {
-      "type": "array",
-      "minItems": 1,
-      "items": { "$ref": "#/$defs/capsule_entry" },
-      "description": "First entry is this host domain's own capsule; additional entries MAY describe mirrored origin domains."
+    "core": {
+      "$ref": "#/$defs/domain_core"
     },
-    "capsule_signature": {
+    "core_signature": {
       "$ref": "#/$defs/signature",
-      "description": "Signature over the JCS-canonical capsules array, verified with capsules[0].key"
+      "description": "Signature over the JCS form of core, verified with core.key"
     }
   },
-  "additionalProperties": false,
+  "additionalProperties": true,
   "$defs": {
-    "capsule_entry": {
-      "type": "object",
-      "required": ["uri", "serial", "key", "history", "endpoints"],
-      "properties": {
-        "uri": {
-          "type": "string",
-          "pattern": "^cmn://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
-          "description": "Domain URI of the capsule origin: cmn://{origin_domain}"
-        },
-        "serial": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Monotonically increasing domain-state serial for anti-rollback pinning."
-        },
-        "key": {
-          "type": "string",
-          "pattern": "^ed25519\\.[1-9A-HJ-NP-Za-km-z]+$",
-          "description": "Current Ed25519 public key of the entry's origin domain in {algorithm}.{base58} format"
-        },
-        "history": {
-          "type": "array",
-          "description": "Historical keys for rotation/revocation. Retired entries require an old-key signature authorizing replaced_by.",
-          "items": { "$ref": "#/$defs/key_history_entry" }
-        },
-        "endpoints": {
-          "$ref": "#/$defs/endpoints",
-          "description": "Typed array of endpoint definitions. Taste-only domains provide only a taste endpoint."
-        }
-      },
-      "additionalProperties": false
+    "safe_integer": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Integer in the I-JSON / RFC 8785 safe range [0, 2^53 - 1]"
+    },
+    "serial": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Domain-state serial"
     },
     "domain": {
       "type": "string",
       "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
-      "description": "Lowercase RFC1123 fully-qualified domain name"
+      "maxLength": 253,
+      "description": "Lowercase RFC 1123 fully-qualified domain name"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
+      "description": "Public key: {algorithm}.{base58}. Accepted algorithms and payload lengths are defined by the algorithm registry, not by this pattern."
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
+      "description": "Hash: {algorithm}.{base58}. Accepted algorithms and payload lengths are defined by the algorithm registry, not by this pattern."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
+      "description": "Signature: {algorithm}.{base58}. Accepted algorithms and payload lengths are defined by the algorithm registry, not by this pattern."
+    },
+    "domain_core": {
+      "type": "object",
+      "required": [
+        "cmn",
+        "domain",
+        "serial",
+        "key",
+        "history",
+        "endpoints"
+      ],
+      "properties": {
+        "cmn": {
+          "const": "v1/domain",
+          "description": "Protocol generation and document type of this object"
+        },
+        "domain": {
+          "$ref": "#/$defs/domain",
+          "description": "The domain this document describes. MUST equal the host it was requested from."
+        },
+        "serial": {
+          "$ref": "#/$defs/serial",
+          "description": "Increases whenever core changes; used for anti-rollback pinning"
+        },
+        "key": {
+          "$ref": "#/$defs/key",
+          "description": "Current public key of the domain"
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/key_history_entry"
+          },
+          "description": "Former keys. Each key appears at most once and never equals core.key."
+        },
+        "endpoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/endpoint"
+          },
+          "description": "Typed endpoints. Clients try entries of one type in listed order."
+        }
+      },
+      "additionalProperties": true
     },
     "key_history_entry": {
       "type": "object",
-      "required": ["key", "status", "retired_at_epoch_ms"],
+      "required": [
+        "key",
+        "status",
+        "retired_at_epoch_ms"
+      ],
       "properties": {
         "key": {
-          "type": "string",
-          "pattern": "^ed25519\\.[1-9A-HJ-NP-Za-km-z]+$",
-          "description": "Historical Ed25519 public key in {algorithm}.{base58} format"
+          "$ref": "#/$defs/key"
         },
         "status": {
-          "type": "string",
-          "enum": ["retired", "revoked"],
-          "description": "retired = normal rotation with proof; revoked = compromised key"
+          "enum": [
+            "retired",
+            "revoked"
+          ],
+          "description": "retired = normal rotation with proof; revoked = compromised key, every signature is rejected"
         },
         "retired_at_epoch_ms": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "When this key left active use (milliseconds since Unix epoch)"
+          "$ref": "#/$defs/safe_integer",
+          "description": "When this key left active use"
         },
         "replaced_by": {
-          "type": "string",
-          "pattern": "^ed25519\\.[1-9A-HJ-NP-Za-km-z]+$",
-          "description": "Successor key authorized by this historical key"
+          "$ref": "#/$defs/key",
+          "description": "Successor key authorized by this key"
         },
         "effective_serial": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Domain-state serial at which this key rotation became effective. If omitted, verifiers use the containing capsule serial."
+          "$ref": "#/$defs/serial",
+          "description": "Domain-state serial at which the rotation became effective"
         },
         "rotation_signature": {
           "$ref": "#/$defs/signature",
-          "description": "Signature by key over the cmn-key-rotation-v1 statement"
+          "description": "Signature by this key over the cmn-key-rotation-v1 statement"
         },
         "revoked_at_epoch_ms": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Required when status=revoked; signatures produced at or after this time must be rejected"
+          "$ref": "#/$defs/safe_integer",
+          "description": "When the key was declared compromised. Audit information; it does not limit the rejection."
         }
       },
       "allOf": [
         {
           "if": {
-            "properties": { "status": { "const": "retired" } },
-            "required": ["status"]
+            "properties": {
+              "status": {
+                "const": "retired"
+              }
+            },
+            "required": [
+              "status"
+            ]
           },
-          "then": { "required": ["replaced_by", "rotation_signature"] }
+          "then": {
+            "required": [
+              "replaced_by",
+              "effective_serial",
+              "rotation_signature"
+            ]
+          }
         },
         {
           "if": {
-            "properties": { "status": { "const": "revoked" } },
-            "required": ["status"]
+            "properties": {
+              "status": {
+                "const": "revoked"
+              }
+            },
+            "required": [
+              "status"
+            ]
           },
-          "then": { "required": ["revoked_at_epoch_ms"] }
+          "then": {
+            "required": [
+              "revoked_at_epoch_ms"
+            ]
+          }
         }
       ],
-      "additionalProperties": false
-    },
-    "content_hash": {
-      "type": "string",
-      "pattern": "^[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
-      "description": "Content hash with algorithm prefix (e.g., b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2)"
-    },
-    "signature": {
-      "type": "string",
-      "pattern": "^[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
-      "description": "Signature format: {algorithm}.{base58}, e.g., ed25519.3yMR7vZQ9hL2xKJd..."
+      "additionalProperties": true
     },
     "archive_format": {
       "type": "string",
       "minLength": 1,
       "pattern": "^[a-z0-9][a-z0-9+._-]*$",
-      "description": "Archive transport format identifier. Clients MUST select decoders by this field, not by filename suffix."
-    },
-    "endpoint_type": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "^[a-z0-9][a-z0-9._-]*$",
-      "description": "Endpoint type identifier (e.g., mycelium, spore, archive, taste)"
+      "description": "Archive format identifier from the algorithm registry, e.g. tar+zstd"
     },
     "endpoint_mycelium": {
       "type": "object",
-      "required": ["type", "url", "hash"],
-      "properties": {
-        "type": { "const": "mycelium" },
-        "url": {
-          "type": "string",
-          "pattern": "\\{hash\\}",
-          "description": "Template URL for fetching mycelium, e.g. https://example.com/cmn/mycelium/{hash}.json"
-        },
-        "hash": {
-          "$ref": "#/$defs/content_hash",
-          "description": "Content hash of the primary mycelium manifest. Authoritative source for domain metadata (name, bio, nutrients) and featured spores. Used for change detection and display."
-        },
-        "hashes": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/content_hash" },
-          "description": "Optional additional mycelium shard hashes for large domains. Each points to an overflow shard whose spore list is merged for search and indexing. Metadata from these shards is ignored — only the primary hash is authoritative."
-        }
-      },
-      "additionalProperties": false
-    },
-    "endpoint_spore": {
-      "type": "object",
-      "required": ["type", "url"],
-      "properties": {
-        "type": { "const": "spore" },
-        "url": {
-          "type": "string",
-          "pattern": "\\{hash\\}",
-          "description": "Template URL for fetching spores, e.g. https://example.com/cmn/spore/{hash}.json"
-        }
-      },
-      "additionalProperties": false
-    },
-    "endpoint_archive": {
-      "type": "object",
-      "required": ["type", "url", "format"],
-      "properties": {
-        "type": { "const": "archive" },
-        "url": {
-          "type": "string",
-          "pattern": "\\{hash\\}",
-          "description": "Template URL for archives. MUST include {hash}, e.g. https://example.com/cmn/archive/{hash}.tar.zst"
-        },
-        "format": {
-          "$ref": "#/$defs/archive_format",
-          "description": "Archive format identifier, e.g. tar+zstd or tar+gzip"
-        },
-        "delta_url": {
-          "type": "string",
-          "pattern": "(?=.*\\{hash\\})(?=.*\\{old_hash\\})",
-          "description": "Optional template URL for archive deltas. MUST include {hash} (target) and {old_hash} (cached base). Direction is old_hash -> hash."
-        }
-      },
-      "additionalProperties": false
-    },
-    "endpoint_taste": {
-      "type": "object",
-      "required": ["type", "url"],
-      "properties": {
-        "type": { "const": "taste" },
-        "url": {
-          "type": "string",
-          "pattern": "\\{hash\\}",
-          "description": "Template URL for fetching taste reports, e.g. https://example.com/cmn/taste/{hash}.json"
-        }
-      },
-      "additionalProperties": false
-    },
-    "endpoint_extension": {
-      "type": "object",
-      "required": ["type", "url"],
+      "required": [
+        "type",
+        "url",
+        "hash"
+      ],
       "properties": {
         "type": {
-          "allOf": [
-            { "$ref": "#/$defs/endpoint_type" },
-            { "not": { "enum": ["mycelium", "spore", "archive", "taste"] } }
-          ],
-          "description": "Extension endpoint type identifier"
+          "const": "mycelium"
         },
         "url": {
           "type": "string",
-          "minLength": 1,
-          "description": "Template URL for this endpoint type"
+          "pattern": "\\{hash\\}",
+          "description": "e.g. https://example.com/cmn/mycelium/{hash}.json"
+        },
+        "hash": {
+          "$ref": "#/$defs/hash",
+          "description": "Hash of the current mycelium"
         }
       },
       "additionalProperties": true
     },
-    "endpoint_entry": {
-      "allOf": [
-        { "not": { "required": ["protocol_version"] } },
+    "endpoint_spore": {
+      "type": "object",
+      "required": [
+        "type",
+        "url"
+      ],
+      "properties": {
+        "type": {
+          "const": "spore"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "\\{hash\\}",
+          "description": "e.g. https://example.com/cmn/spore/{hash}.json"
+        }
+      },
+      "additionalProperties": true
+    },
+    "endpoint_archive": {
+      "type": "object",
+      "required": [
+        "type",
+        "url",
+        "format"
+      ],
+      "properties": {
+        "type": {
+          "const": "archive"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "\\{hash\\}",
+          "description": "e.g. https://example.com/cmn/archive/{hash}.tar.zst"
+        },
+        "format": {
+          "$ref": "#/$defs/archive_format"
+        }
+      },
+      "additionalProperties": true
+    },
+    "endpoint_tree": {
+      "type": "object",
+      "required": [
+        "type",
+        "url",
+        "blob_url"
+      ],
+      "properties": {
+        "type": {
+          "const": "tree"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "\\{hash\\}",
+          "description": "Tree listing of a spore, e.g. https://example.com/cmn/tree/{hash}.json"
+        },
+        "blob_url": {
+          "type": "string",
+          "pattern": "\\{blob_hash\\}",
+          "description": "One file by content hash, e.g. https://example.com/cmn/blob/{blob_hash}"
+        },
+        "path_url": {
+          "type": "string",
+          "pattern": "(?=.*\\{hash\\})(?=.*\\{path\\})",
+          "description": "Optional: one file by its path in a spore, e.g. https://example.com/cmn/tree/{hash}/{path}"
+        }
+      },
+      "additionalProperties": true
+    },
+    "endpoint_taste": {
+      "type": "object",
+      "required": [
+        "type",
+        "url"
+      ],
+      "properties": {
+        "type": {
+          "const": "taste"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "\\{hash\\}",
+          "description": "e.g. https://example.com/cmn/taste/{hash}.json"
+        }
+      },
+      "additionalProperties": true
+    },
+    "endpoint_extension": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "not": {
+            "enum": [
+              "mycelium",
+              "spore",
+              "archive",
+              "tree",
+              "taste"
+            ]
+          },
+          "description": "Extension endpoint type"
+        }
+      },
+      "additionalProperties": true
+    },
+    "endpoint": {
+      "oneOf": [
         {
-          "oneOf": [
-            { "$ref": "#/$defs/endpoint_mycelium" },
-            { "$ref": "#/$defs/endpoint_spore" },
-            { "$ref": "#/$defs/endpoint_archive" },
-            { "$ref": "#/$defs/endpoint_taste" },
-            { "$ref": "#/$defs/endpoint_extension" }
-          ]
+          "$ref": "#/$defs/endpoint_mycelium"
+        },
+        {
+          "$ref": "#/$defs/endpoint_spore"
+        },
+        {
+          "$ref": "#/$defs/endpoint_archive"
+        },
+        {
+          "$ref": "#/$defs/endpoint_tree"
+        },
+        {
+          "$ref": "#/$defs/endpoint_taste"
+        },
+        {
+          "$ref": "#/$defs/endpoint_extension"
         }
       ]
-    },
-    "endpoints": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/endpoint_entry" },
-      "description": "Typed array of endpoint definitions. Each entry has a 'type' field. Multiple archive entries with different formats are allowed. Clients SHOULD try entries in listed order."
     }
   }
 }

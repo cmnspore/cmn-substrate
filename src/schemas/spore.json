@@ -2,219 +2,364 @@
   "$id": "https://cmn.dev/schemas/v1/spore.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "CMN Spore",
+  "description": "A signed, content-addressed directory of files.",
   "type": "object",
-  "required": ["$schema", "capsule", "capsule_signature"],
+  "required": [
+    "$schema",
+    "capsule",
+    "capsule_signature"
+  ],
   "properties": {
     "$schema": {
-      "const": "https://cmn.dev/schemas/v1/spore.json"
+      "type": "string",
+      "pattern": "(?:^|/)v1/spore\\.json$",
+      "description": "Schema hint for editors and validators. Only the version segment and filename are significant; the host is not."
     },
     "capsule": {
       "type": "object",
-      "required": ["uri", "core", "core_signature", "dist"],
+      "required": [
+        "uri",
+        "core",
+        "core_signature",
+        "access",
+        "replicable",
+        "dist"
+      ],
       "properties": {
-        "uri": { "$ref": "#/$defs/cmn_uri" },
-        "core": { "$ref": "#/$defs/spore_core_released" },
-        "core_signature": { "$ref": "#/$defs/signature" },
-        "dist": { "$ref": "#/$defs/dist_array" }
+        "uri": {
+          "$ref": "#/$defs/spore_uri"
+        },
+        "core": {
+          "$ref": "#/$defs/spore_core"
+        },
+        "core_signature": {
+          "$ref": "#/$defs/signature"
+        },
+        "access": {
+          "enum": [
+            "public",
+            "restricted"
+          ],
+          "description": "Whether this host serves the content without authentication (public) or may require it (restricted)"
+        },
+        "replicable": {
+          "type": "boolean",
+          "description": "Whether third parties may re-host the content"
+        },
+        "dist": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/dist_entry"
+          },
+          "description": "Ways to obtain the content"
+        }
       },
       "additionalProperties": true
     },
-    "capsule_signature": { "$ref": "#/$defs/signature" }
+    "capsule_signature": {
+      "$ref": "#/$defs/signature"
+    }
   },
   "additionalProperties": true,
   "$defs": {
-    "cmn_uri": {
+    "safe_integer": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Integer in the I-JSON / RFC 8785 safe range [0, 2^53 - 1]"
+    },
+    "domain": {
       "type": "string",
-      "pattern": "^cmn://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?/[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
-      "description": "CMN URI format: cmn://{domain}/{algorithm}.{base58}"
+      "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "maxLength": 253,
+      "description": "Lowercase RFC 1123 fully-qualified domain name"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
+      "description": "Public key: {algorithm}.{base58}. Accepted algorithms and payload lengths are defined by the algorithm registry, not by this pattern."
     },
     "hash": {
       "type": "string",
       "pattern": "^[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
-      "description": "Hash format: {algorithm}.{base58}, e.g., b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+      "description": "Hash: {algorithm}.{base58}. Accepted algorithms and payload lengths are defined by the algorithm registry, not by this pattern."
     },
     "signature": {
       "type": "string",
       "pattern": "^[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
-      "description": "Signature format: {algorithm}.{base58}, e.g., ed25519.3yMR7vZQ9hL2xKJd..."
+      "description": "Signature: {algorithm}.{base58}. Accepted algorithms and payload lengths are defined by the algorithm registry, not by this pattern."
     },
-    "spdx_expression_simple": {
+    "spore_uri": {
+      "type": "string",
+      "pattern": "^cmn://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?/[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
+      "description": "Spore URI: cmn://{domain}/{hash}"
+    },
+    "license_expression": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^[A-Za-z0-9-.+():]+(?:\\s+(?:AND|OR|WITH)\\s+[A-Za-z0-9-.+():]+)*$",
-      "description": "SPDX license expression (basic pattern validation). Full SPDX parser validation is recommended."
+      "pattern": "^[A-Za-z0-9.+():-]+(?:\\s+(?:AND|OR|WITH)\\s+[A-Za-z0-9.+():-]+)*$",
+      "description": "SPDX license expression, including LicenseRef- identifiers for terms outside the SPDX list. This pattern is a basic check."
+    },
+    "text_list": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tree_algorithm": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Tree hash algorithm from the algorithm registry, e.g. tree_blake3_nfc"
+    },
+    "tree_path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{0,2}(?:/|$))[^\\\\\\u0000]+$",
+      "description": "Relative path of a file in the content tree: NFC segments joined by '/', without empty, '.' or '..' segments, backslash, or NUL"
+    },
+    "media_type": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*(?:\\s*;.*)?$",
+      "description": "IANA media type of the entry file, or of the content as a whole when there is no entry"
+    },
+    "bond_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opaque alias for this bond. Consumers MUST NOT use it directly as a filesystem path, shell token, or URL path segment."
+    },
+    "spore_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opaque publisher-defined identifier. Consumers MUST NOT use it directly as a filesystem path, shell token, or URL path segment."
     },
     "spore_core": {
       "type": "object",
-      "required": ["name", "synopsis", "intent", "license", "tree"],
+      "required": [
+        "cmn",
+        "name",
+        "domain",
+        "key",
+        "synopsis",
+        "size_bytes",
+        "updated_at_epoch_ms",
+        "tree"
+      ],
       "properties": {
+        "cmn": {
+          "const": "v1/spore",
+          "description": "Protocol generation and document type of this object"
+        },
         "id": {
+          "$ref": "#/$defs/spore_id"
+        },
+        "name": {
           "type": "string",
           "minLength": 1,
-          "description": "Opaque publisher-defined identifier. Consumers MUST treat raw id as opaque and MUST NOT use it directly as a filesystem path, shell token, or URL path segment. If a local-safe derivation is unsafe or collides, implementations MUST fall back to the spore hash."
+          "description": "Title"
         },
         "version": {
           "type": "string",
-          "description": "Human-readable version string (e.g., 1.0.0). Optional."
+          "description": "Display label. The protocol never orders or parses it."
         },
-        "name": { "type": "string", "minLength": 1, "description": "Human-readable display name" },
         "domain": {
-          "type": "string",
-          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+          "$ref": "#/$defs/domain"
         },
         "key": {
-          "type": "string",
-          "pattern": "^ed25519\\.[1-9A-HJ-NP-Za-km-z]+$",
-          "description": "Optional pre-filled author public key. If absent, the publishing implementation MUST populate it from the current signing domain identity during release. If present, it MUST match that identity."
+          "$ref": "#/$defs/key",
+          "description": "Author's public key"
         },
-        "synopsis": { "type": "string", "description": "One-line summary — agent reads this alone and understands what the spore does" },
-        "intent": { "type": "array", "items": { "type": "string" }, "description": "Multi-paragraph description of this spore's functionality and purpose — what it does, how it works, why it exists. Each array item is a paragraph. Permanent, not cleared on release." },
-        "license": { "$ref": "#/$defs/spdx_expression_simple" },
-        "mutations": { "type": "array", "items": { "type": "string" }, "default": [], "description": "What changed relative to the spawned_from parent — describes the mutations applied to derive this spore from its ancestor." },
-        "size_bytes": false,
-        "updated_at_epoch_ms": false,
+        "synopsis": {
+          "type": "string",
+          "description": "One-line summary, understandable on its own"
+        },
+        "intent": {
+          "$ref": "#/$defs/text_list",
+          "description": "Why this spore exists, one paragraph per item"
+        },
+        "license": {
+          "$ref": "#/$defs/license_expression"
+        },
+        "mutations": {
+          "$ref": "#/$defs/text_list",
+          "description": "What changed relative to the spawned_from parent, one item per change"
+        },
+        "size_bytes": {
+          "$ref": "#/$defs/safe_integer",
+          "description": "Exact sum of the sizes of all files in the tree. Always checked; 0 means empty content."
+        },
+        "updated_at_epoch_ms": {
+          "$ref": "#/$defs/safe_integer",
+          "description": "When the content was last changed, as declared by the author"
+        },
         "bonds": {
           "type": "array",
-          "items": { "$ref": "#/$defs/bond" }
+          "items": {
+            "$ref": "#/$defs/bond"
+          }
         },
-        "tree": { "$ref": "#/$defs/tree" }
-      },
-      "additionalProperties": true
-    },
-    "spore_core_released": {
-      "description": "Published spore core — the full spore_core as it appears in a released spore.json. Adds domain, key, size_bytes, updated_at_epoch_ms as required fields with proper type definitions (these are forbidden in the draft spore.core.json).",
-      "type": "object",
-      "required": ["name", "domain", "key", "synopsis", "intent", "license", "size_bytes", "updated_at_epoch_ms", "tree"],
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Opaque publisher-defined identifier. Consumers MUST treat raw id as opaque and MUST NOT use it directly as a filesystem path, shell token, or URL path segment. If a local-safe derivation is unsafe or collides, implementations MUST fall back to the spore hash."
-        },
-        "version": {
-          "type": "string",
-          "description": "Human-readable version string (e.g., 1.0.0). Optional."
-        },
-        "name": { "type": "string", "minLength": 1, "description": "Human-readable display name" },
-        "domain": {
-          "type": "string",
-          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
-        },
-        "key": {
-          "type": "string",
-          "pattern": "^ed25519\\.[1-9A-HJ-NP-Za-km-z]+$",
-          "description": "Author's Ed25519 public key. Publishing implementations populate this from the current signing domain identity during release."
-        },
-        "synopsis": { "type": "string", "description": "One-line summary — agent reads this alone and understands what the spore does" },
-        "intent": { "type": "array", "items": { "type": "string" }, "description": "Multi-paragraph description of this spore's functionality and purpose — what it does, how it works, why it exists. Each array item is a paragraph. Permanent, not cleared on release." },
-        "license": { "$ref": "#/$defs/spdx_expression_simple" },
-        "mutations": { "type": "array", "items": { "type": "string" }, "default": [], "description": "What changed relative to the spawned_from parent — describes the mutations applied to derive this spore from its ancestor." },
-        "size_bytes": { "type": "integer", "minimum": 0, "description": "Total uncompressed source size in bytes — sum of all blob content sizes from tree hash computation. Populated by release tooling, not present in spore.core.json draft." },
-        "updated_at_epoch_ms": { "type": "integer", "minimum": 0, "description": "Content update timestamp (milliseconds since Unix epoch). Recommended source: latest Git commit time for the source tree, with max file mtime as fallback." },
-        "bonds": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/bond" }
-        },
-        "tree": { "$ref": "#/$defs/tree" }
+        "tree": {
+          "$ref": "#/$defs/tree"
+        }
       },
       "additionalProperties": true
     },
     "bond": {
       "type": "object",
-      "required": ["uri", "relation"],
+      "required": [
+        "uri",
+        "relation"
+      ],
       "properties": {
-        "uri": { "$ref": "#/$defs/cmn_uri" },
+        "uri": {
+          "$ref": "#/$defs/spore_uri"
+        },
         "relation": {
           "type": "string",
           "minLength": 1,
-          "description": "Relationship type. Predefined: spawned_from, absorbed_from, depends_on, follows, extends. Custom types allowed."
+          "description": "Relationship type. Predefined: spawned_from, absorbed_from, depends_on, follows, extends."
         },
         "id": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Optional opaque alias for this bond. Consumers MUST NOT use raw id directly as a filesystem path, shell token, or URL path segment. If a local-safe derivation is unsafe or collides, implementations MUST fall back to the bond target hash."
+          "$ref": "#/$defs/bond_id"
         },
         "reason": {
           "type": "string",
           "minLength": 1,
-          "description": "Optional explanation of why this bond exists and what role it plays. Typically omitted for spawned_from (use mutations field instead)."
+          "description": "Why this bond exists and what role it plays"
         },
         "with": {
           "type": "object",
-          "description": "Bond-specific parameters whose schema is defined by the bonded spore's convention. Opaque to the CMN protocol."
+          "description": "Parameters defined by the bonded spore's convention. Opaque to the protocol."
         }
       },
       "additionalProperties": true
     },
     "tree": {
       "type": "object",
-      "required": ["algorithm"],
+      "required": [
+        "algorithm",
+        "hash"
+      ],
       "properties": {
-        "algorithm": { "type": "string", "description": "Tree hash algorithm (e.g., blob_tree_blake3_nfc)" },
-        "exclude_names": { "type": "array", "items": { "type": "string" }, "description": "Directories or files to skip during tree hashing. SHOULD include .git and .cmn at minimum." },
-        "follow_rules": { "type": "array", "items": { "type": "string" }, "description": "Paths to ignore-style rule files (e.g., .gitignore) honored during tree hashing." }
+        "algorithm": {
+          "$ref": "#/$defs/tree_algorithm"
+        },
+        "hash": {
+          "$ref": "#/$defs/hash",
+          "description": "Root hash of the content tree"
+        },
+        "entry": {
+          "$ref": "#/$defs/tree_path",
+          "description": "The file to open first"
+        },
+        "media_type": {
+          "$ref": "#/$defs/media_type"
+        }
       },
       "additionalProperties": true
     },
-    "dist_array": {
-      "type": "array",
-      "minItems": 1,
-      "items": { "$ref": "#/$defs/dist_entry" }
-    },
-    "dist_type": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "^[a-z0-9][a-z0-9._-]*$",
-      "description": "Distribution protocol identifier"
-    },
     "dist_archive": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "properties": {
-        "type": { "const": "archive" },
-        "filename": { "type": "string", "minLength": 1, "description": "Deprecated. Archive URL is now resolved via endpoints archive url template + spore hash. Ignored by clients." }
+        "type": {
+          "const": "archive"
+        }
+      },
+      "additionalProperties": true
+    },
+    "dist_tree": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "tree"
+        }
       },
       "additionalProperties": true
     },
     "dist_git": {
       "type": "object",
-      "required": ["type", "url"],
+      "required": [
+        "type",
+        "url"
+      ],
       "properties": {
-        "type": { "const": "git" },
-        "url": { "type": "string", "minLength": 1, "description": "Git repository URL" },
-        "ref": { "type": "string", "minLength": 1, "description": "Optional git ref (tag/branch/commit)" }
+        "type": {
+          "const": "git"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the source repository lives. Informational; not a content source."
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        }
       },
       "additionalProperties": true
     },
     "dist_ipfs": {
       "type": "object",
-      "required": ["type", "cid"],
+      "required": [
+        "type",
+        "cid"
+      ],
       "properties": {
-        "type": { "const": "ipfs" },
-        "cid": { "type": "string", "minLength": 1, "description": "IPFS CID or ipfs:// URI" }
+        "type": {
+          "const": "ipfs"
+        },
+        "cid": {
+          "type": "string",
+          "minLength": 1
+        }
       },
       "additionalProperties": true
     },
     "dist_extension": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "properties": {
         "type": {
-          "allOf": [
-            { "$ref": "#/$defs/dist_type" },
-            { "not": { "enum": ["archive", "git", "ipfs"] } }
-          ],
-          "description": "Extension distribution protocol identifier (e.g., s3, bittorrent, rsync)"
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "not": {
+            "enum": [
+              "archive",
+              "tree",
+              "git",
+              "ipfs"
+            ]
+          },
+          "description": "Extension distribution type"
         }
       },
       "additionalProperties": true
     },
     "dist_entry": {
       "oneOf": [
-        { "$ref": "#/$defs/dist_archive" },
-        { "$ref": "#/$defs/dist_git" },
-        { "$ref": "#/$defs/dist_ipfs" },
-        { "$ref": "#/$defs/dist_extension" }
+        {
+          "$ref": "#/$defs/dist_archive"
+        },
+        {
+          "$ref": "#/$defs/dist_tree"
+        },
+        {
+          "$ref": "#/$defs/dist_git"
+        },
+        {
+          "$ref": "#/$defs/dist_ipfs"
+        },
+        {
+          "$ref": "#/$defs/dist_extension"
+        }
       ]
     }
   }

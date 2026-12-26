@@ -1,42 +1,160 @@
 {
   "version": "cmn-conformance-v1",
-  "description": "Taste verdict gate processing rules. Implementations MUST apply these actions when encountering each verdict.",
+  "description": "04-taste §3: effective verdicts, one per taster domain and target. target is the content hash, or the domain URI for a domain target. The result does not depend on the order of reports.",
   "cases": [
     {
-      "id": "toxic_blocks",
-      "verdict": "toxic",
-      "expected_action": "block",
-      "description": "Toxic verdict MUST block the operation with a machine-readable error"
+      "id": "newest_wins",
+      "reports": [
+        {
+          "hash": "b3.12dJy1LQRpisgmD3CMH3V2nFGqSDcZLNJLmXBjgmUeZm",
+          "taster_domain": "alice.example",
+          "target_uri": "cmn://author.example/b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "safe",
+          "tasted_at_epoch_ms": 10
+        },
+        {
+          "hash": "b3.8JNvHrdmPCcoynreHLAEwdEPfnR3tiEnPCeV5PyVNQXc",
+          "taster_domain": "alice.example",
+          "target_uri": "cmn://author.example/b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "toxic",
+          "tasted_at_epoch_ms": 20
+        }
+      ],
+      "expected": [
+        {
+          "taster_domain": "alice.example",
+          "target": "b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "toxic"
+        }
+      ]
     },
     {
-      "id": "rotten_warns",
-      "verdict": "rotten",
-      "expected_action": "warn",
-      "description": "Rotten verdict MUST display a warning, then proceed"
+      "id": "replayed_old_report_does_not_win",
+      "reports": [
+        {
+          "hash": "b3.8JNvHrdmPCcoynreHLAEwdEPfnR3tiEnPCeV5PyVNQXc",
+          "taster_domain": "alice.example",
+          "target_uri": "cmn://author.example/b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "toxic",
+          "tasted_at_epoch_ms": 20
+        },
+        {
+          "hash": "b3.12dJy1LQRpisgmD3CMH3V2nFGqSDcZLNJLmXBjgmUeZm",
+          "taster_domain": "alice.example",
+          "target_uri": "cmn://author.example/b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "safe",
+          "tasted_at_epoch_ms": 10
+        }
+      ],
+      "expected": [
+        {
+          "taster_domain": "alice.example",
+          "target": "b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "toxic"
+        }
+      ]
     },
     {
-      "id": "safe_proceeds",
-      "verdict": "safe",
-      "expected_action": "proceed",
-      "description": "Safe verdict proceeds without warning"
+      "id": "mirrors_of_one_hash_are_one_target",
+      "reports": [
+        {
+          "hash": "b3.12dJy1LQRpisgmD3CMH3V2nFGqSDcZLNJLmXBjgmUeZm",
+          "taster_domain": "alice.example",
+          "target_uri": "cmn://author.example/b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "safe",
+          "tasted_at_epoch_ms": 10
+        },
+        {
+          "hash": "b3.9JTLNavAmDHQB65NMuvfFEYRtv4U6CixRTg7izyUghRv",
+          "taster_domain": "alice.example",
+          "target_uri": "cmn://mirror.example/b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "fresh",
+          "tasted_at_epoch_ms": 20
+        }
+      ],
+      "expected": [
+        {
+          "taster_domain": "alice.example",
+          "target": "b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "fresh"
+        }
+      ]
     },
     {
-      "id": "fresh_proceeds",
-      "verdict": "fresh",
-      "expected_action": "proceed",
-      "description": "Fresh verdict proceeds without warning"
+      "id": "same_time_takes_the_worse_verdict",
+      "reports": [
+        {
+          "hash": "b3.BwoEqQpKrLbZQuacKmNgaS6KqTTBnEdPThDKC3xPNJKq",
+          "taster_domain": "alice.example",
+          "target_uri": "cmn://author.example/b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "rotten",
+          "tasted_at_epoch_ms": 10
+        },
+        {
+          "hash": "b3.7JcqHMkUhe8jU1AQ6cNC35YiinkLztcYj9uSyXKR6FHz",
+          "taster_domain": "alice.example",
+          "target_uri": "cmn://author.example/b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "sweet",
+          "tasted_at_epoch_ms": 10
+        }
+      ],
+      "expected": [
+        {
+          "taster_domain": "alice.example",
+          "target": "b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "rotten"
+        }
+      ]
     },
     {
-      "id": "sweet_proceeds",
-      "verdict": "sweet",
-      "expected_action": "proceed",
-      "description": "Sweet verdict proceeds without warning"
+      "id": "tasters_are_independent",
+      "reports": [
+        {
+          "hash": "b3.12dJy1LQRpisgmD3CMH3V2nFGqSDcZLNJLmXBjgmUeZm",
+          "taster_domain": "alice.example",
+          "target_uri": "cmn://author.example/b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "safe",
+          "tasted_at_epoch_ms": 10
+        },
+        {
+          "hash": "b3.BkbG2H6a6m37mxi41fm8nnu1ry3GfeeDDn9UaK49nYQ2",
+          "taster_domain": "bob.example",
+          "target_uri": "cmn://author.example/b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "toxic",
+          "tasted_at_epoch_ms": 5
+        }
+      ],
+      "expected": [
+        {
+          "taster_domain": "alice.example",
+          "target": "b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "safe"
+        },
+        {
+          "taster_domain": "bob.example",
+          "target": "b3.BTVPsM8Ce25wh85hCdZ6mcK9oX2kEoG8XpjFpGnTKaXF",
+          "verdict": "toxic"
+        }
+      ]
     },
     {
-      "id": "untasted_blocks",
-      "verdict": null,
-      "expected_action": "block",
-      "description": "No verdict (untasted) MUST block the operation (fail closed)"
+      "id": "domain_target",
+      "reports": [
+        {
+          "hash": "b3.2F64S1tnJCH7U9Ldumxr2Zo5EXYn74XuQx6uceeCADJk",
+          "taster_domain": "alice.example",
+          "target_uri": "cmn://author.example",
+          "verdict": "sweet",
+          "tasted_at_epoch_ms": 10
+        }
+      ],
+      "expected": [
+        {
+          "taster_domain": "alice.example",
+          "target": "cmn://author.example",
+          "verdict": "sweet"
+        }
+      ]
     }
   ]
 }

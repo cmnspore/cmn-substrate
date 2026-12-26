@@ -1,81 +1,457 @@
 {
   "version": "cmn-conformance-v1",
-  "description": "Key rotation verification scenarios with cmn.json history entries and old-key rotation proofs.",
+  "description": "01-substrate §1.2.3: which keys a domain entry confirms for content declared at a given time, and which histories are invalid. Signatures are deterministic and made with public test seeds; never use these keys outside tests.",
+  "test_keys": {
+    "author": {
+      "seed_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "public_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+    },
+    "host": {
+      "seed_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "public_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew"
+    },
+    "third": {
+      "seed_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "public_key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h"
+    },
+    "taster": {
+      "seed_hex": "4444444444444444444444444444444444444444444444444444444444444444",
+      "public_key": "ed25519.FVdnakemjhcemfWUgNR2AERbk5Pog7zJ1UF2LjbocBUj"
+    }
+  },
   "cases": [
     {
-      "id": "current_key_valid",
-      "description": "Content signed with the current active key verifies successfully",
-      "cmn_json": {
-        "serial": 1,
-        "key": "ed25519.6TcyBfPdBt1kjsvDZLzmBFnuMaLWiTaAt4RjUr9VA5YD",
-        "history": []
+      "id": "current_key",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 1,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.56Q8WC35z6kChnqgjbpguBf4JvVeUbjGhwtoxV3c4JY4LN3LTdUi3R8qpNGBm9v6mh2cTwPLKf4yMsZnZkaeTz2H"
       },
-      "content_key": "ed25519.6TcyBfPdBt1kjsvDZLzmBFnuMaLWiTaAt4RjUr9VA5YD",
-      "expected_trusted": true,
-      "expected_trust_class": "first_class"
+      "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "signed_at_epoch_ms": 1000,
+      "expected_trusted": true
     },
     {
-      "id": "history_key_valid",
-      "description": "Content signed with a retired key verifies when history includes an old-key rotation proof",
-      "cmn_json": {
-        "serial": 2,
-        "key": "ed25519.6TcyBfPdBt1kjsvDZLzmBFnuMaLWiTaAt4RjUr9VA5YD",
-        "history": [
-          {
-            "key": "ed25519.FMUEmtxhU46GzhKF4FW9MLJdQWiLgjiXP9TYRWSrqTpV",
-            "retired_at_epoch_ms": 1710000000000,
-            "status": "retired",
-            "replaced_by": "ed25519.6TcyBfPdBt1kjsvDZLzmBFnuMaLWiTaAt4RjUr9VA5YD",
-            "effective_serial": 2,
-            "rotation_signature": "ed25519.CdDBukQxniopDDRmS4MtDsiHJdzm7xnZYYFBo4yLntWuEE7Xznwi8oHFHfp1He1d5L4xuH9PUjLvApToJZxjNkW"
-          }
-        ]
+      "id": "unknown_key",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 1,
+          "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+          "history": [],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.56Q8WC35z6kChnqgjbpguBf4JvVeUbjGhwtoxV3c4JY4LN3LTdUi3R8qpNGBm9v6mh2cTwPLKf4yMsZnZkaeTz2H"
       },
-      "content_key": "ed25519.FMUEmtxhU46GzhKF4FW9MLJdQWiLgjiXP9TYRWSrqTpV",
-      "expected_trusted": true,
-      "expected_trust_class": "first_class",
-      "note": "Verification checks current key first, then falls back to history entries with valid rotation_signature"
+      "key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h",
+      "signed_at_epoch_ms": 1000,
+      "expected_trusted": false
     },
     {
-      "id": "revoked_key_rejected",
-      "description": "Content signed with a revoked compromised key is untrusted even though it appears in history",
-      "cmn_json": {
-        "serial": 2,
-        "key": "ed25519.6TcyBfPdBt1kjsvDZLzmBFnuMaLWiTaAt4RjUr9VA5YD",
-        "history": [
-          {
-            "key": "ed25519.FMUEmtxhU46GzhKF4FW9MLJdQWiLgjiXP9TYRWSrqTpV",
-            "status": "revoked",
-            "retired_at_epoch_ms": 1710000000000,
-            "revoked_at_epoch_ms": 1710000000000
-          }
-        ]
+      "id": "retired_before_cutoff",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 2,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.2GxuXLc9QhnMU2w6v2ZVoioCgrFyXi74M8B1fceJnsfo7AAGp38temnrx2HskwZbjtzW3VmUQThMCwtGPKCNL5DY"
       },
-      "content_key": "ed25519.FMUEmtxhU46GzhKF4FW9MLJdQWiLgjiXP9TYRWSrqTpV",
-      "expected_trusted": false,
-      "note": "revoked keys declare compromise; clients MUST NOT accept signatures by the key after revocation and may conservatively reject all signatures when signing time is unavailable"
+      "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "signed_at_epoch_ms": 999,
+      "expected_trusted": true
     },
     {
-      "id": "unknown_key_untrusted",
-      "description": "Content signed with a key not in current or history is untrusted",
-      "cmn_json": {
-        "serial": 1,
-        "key": "ed25519.6TcyBfPdBt1kjsvDZLzmBFnuMaLWiTaAt4RjUr9VA5YD",
-        "history": []
+      "id": "retired_at_cutoff",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 2,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.2GxuXLc9QhnMU2w6v2ZVoioCgrFyXi74M8B1fceJnsfo7AAGp38temnrx2HskwZbjtzW3VmUQThMCwtGPKCNL5DY"
       },
-      "content_key": "ed25519.FMUEmtxhU46GzhKF4FW9MLJdQWiLgjiXP9TYRWSrqTpV",
-      "expected_trusted": false,
-      "note": "Key is valid Ed25519 but not associated with this domain"
+      "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "signed_at_epoch_ms": 1000,
+      "expected_trusted": true
     },
     {
-      "id": "synapse_witness_second_class",
-      "description": "When domain is unreachable, Synapse witness provides second-class trust (not cached)",
-      "cmn_json_reachable": false,
-      "synapse_confirms_key": true,
-      "content_key": "ed25519.FMUEmtxhU46GzhKF4FW9MLJdQWiLgjiXP9TYRWSrqTpV",
-      "expected_trusted": true,
-      "expected_trust_class": "second_class",
-      "note": "Second-class trust is NOT cached to disk — must be re-verified each time"
+      "id": "retired_after_cutoff",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 2,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.2GxuXLc9QhnMU2w6v2ZVoioCgrFyXi74M8B1fceJnsfo7AAGp38temnrx2HskwZbjtzW3VmUQThMCwtGPKCNL5DY"
+      },
+      "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "signed_at_epoch_ms": 1001,
+      "expected_trusted": false
+    },
+    {
+      "id": "retired_without_signing_time",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 2,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.2GxuXLc9QhnMU2w6v2ZVoioCgrFyXi74M8B1fceJnsfo7AAGp38temnrx2HskwZbjtzW3VmUQThMCwtGPKCNL5DY"
+      },
+      "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "signed_at_epoch_ms": null,
+      "expected_trusted": false
+    },
+    {
+      "id": "retired_after_later_serials",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 40,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.En6xRXvZ5Y5SMnUN2hiKhjuFZiCPeY25G6GowsN3NhZ2oB9wVBiMLP9t4AnBFzADxwkiSnKXnPKTMujJksUs71h"
+      },
+      "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "signed_at_epoch_ms": 1000,
+      "expected_trusted": true
+    },
+    {
+      "id": "two_hops_first_key",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 9,
+          "key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            },
+            {
+              "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "status": "retired",
+              "retired_at_epoch_ms": 5000,
+              "replaced_by": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h",
+              "effective_serial": 7,
+              "rotation_signature": "ed25519.4LKVThCtwRatAYtqw5cJ79dQYrQCcCjMxfCx1DgerLbeDxQ84BuBvby4yH2t8fbW6YTWrfT8kUJHvESgZGxvdFzW"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.5JgEZqJcKqdb9Rywxkh5eoetm2Wour4MUJmdQegrSxVyWhTHF1YMa1SrHPnCyPrKZmZ8D32Qs2cq4BdCxdcvSzLc"
+      },
+      "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "signed_at_epoch_ms": 1000,
+      "expected_trusted": true
+    },
+    {
+      "id": "two_hops_second_key",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 9,
+          "key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            },
+            {
+              "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "status": "retired",
+              "retired_at_epoch_ms": 5000,
+              "replaced_by": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h",
+              "effective_serial": 7,
+              "rotation_signature": "ed25519.4LKVThCtwRatAYtqw5cJ79dQYrQCcCjMxfCx1DgerLbeDxQ84BuBvby4yH2t8fbW6YTWrfT8kUJHvESgZGxvdFzW"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.5JgEZqJcKqdb9Rywxkh5eoetm2Wour4MUJmdQegrSxVyWhTHF1YMa1SrHPnCyPrKZmZ8D32Qs2cq4BdCxdcvSzLc"
+      },
+      "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+      "signed_at_epoch_ms": 5000,
+      "expected_trusted": true
+    },
+    {
+      "id": "revoked_even_when_backdated",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 2,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "revoked",
+              "retired_at_epoch_ms": 1000,
+              "revoked_at_epoch_ms": 1000
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.2ojpZmJ8r8UrpB4rcSNJnHwLuQw4xyK7GDf2FgqSh9f3cVERDLphsYMaWvQfV2BihVUFVyTvpwjn683mNxV4y3YB"
+      },
+      "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "signed_at_epoch_ms": 1,
+      "expected_trusted": false
+    },
+    {
+      "id": "missing_effective_serial",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 2,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.2SW6hKPT9x26zvUpsBA2iMweViDedbVLRyPq1Uvm4asoHxTfM51SkfyKTnBjS6SCr3eUgQETQFPWXey5LBKcXymN"
+      },
+      "expected_history_valid": false,
+      "error_code": "schema_invalid"
+    },
+    {
+      "id": "duplicate_history_key",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 3,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.4V5rdW2S6BvGGM1Qi7DPiQYqNR2Lpn9CyBocPTFbkVvexSd3G4LXRpqFEqdcP2KUERqeT1GwZwdeFn7GrSz4UMQu"
+            },
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "revoked",
+              "retired_at_epoch_ms": 2000,
+              "revoked_at_epoch_ms": 2000
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.LCgHvrrFcwbQmz1EWBwwj2uVv1f43xcQJKQ4mpycm1y6cVBCqyipnQzvG7v9q94V7ZQPRoLw16n8TNYaAeDZbCb"
+      },
+      "expected_history_valid": false,
+      "error_code": "key_history_invalid"
+    },
+    {
+      "id": "history_contains_current_key",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 3,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "status": "revoked",
+              "retired_at_epoch_ms": 1000,
+              "revoked_at_epoch_ms": 1000
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.7mkQpjVvqMYghQGLcQ1Dcmt7NmnRKpYhftF5SmAhzVkzgSyF8E8tTQksrsxsCjpKoYrfPkruX3aVEBJh1Lbm5Rn"
+      },
+      "expected_history_valid": false,
+      "error_code": "key_history_invalid"
+    },
+    {
+      "id": "effective_serial_after_current",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 2,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 3,
+              "rotation_signature": "ed25519.3tMSbusCerxtiinyz5WPt7zaynb7ctucKeViEk1sV1CmEtQnviAD5b9eyQxQMDLEoz4VoB94hKAST7RsUM9DLLcs"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.5W6Kjq8Gkv9MKgudSBysEKvapqBPAtzLMp32HPV8H5Ah8FhGJdzC2f4e6tEU18BmEJbBKmXmubjuUqmBk1MXDKWh"
+      },
+      "expected_history_valid": false,
+      "error_code": "key_history_invalid"
+    },
+    {
+      "id": "effective_serial_not_increasing",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 9,
+          "key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 7,
+              "rotation_signature": "ed25519.3euxS5rK6vVnZwtCSiDUUnoo5sBTtpxuVW7Ekc2PSATRKcV1VD7L4YSsSWyeF1DH7eh112h8hyRnaMj1FUxxXGWL"
+            },
+            {
+              "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "status": "retired",
+              "retired_at_epoch_ms": 5000,
+              "replaced_by": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h",
+              "effective_serial": 7,
+              "rotation_signature": "ed25519.4LKVThCtwRatAYtqw5cJ79dQYrQCcCjMxfCx1DgerLbeDxQ84BuBvby4yH2t8fbW6YTWrfT8kUJHvESgZGxvdFzW"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.4hG5CJMcPJStLNpFk1p2qLYLY2DybS8hR8vQR42zdUeKGaDMBfjTYzpSHKYXbUJ1mpSj8aNmkM2vuruHU2Ve3Vhn"
+      },
+      "expected_history_valid": false,
+      "error_code": "key_history_invalid"
+    },
+    {
+      "id": "rotation_signed_by_wrong_key",
+      "cmn": {
+        "$schema": "https://cmn.dev/schemas/v1/cmn.json",
+        "core": {
+          "cmn": "v1/domain",
+          "domain": "author.example",
+          "serial": 2,
+          "key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+          "history": [
+            {
+              "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+              "status": "retired",
+              "retired_at_epoch_ms": 1000,
+              "replaced_by": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+              "effective_serial": 2,
+              "rotation_signature": "ed25519.5K51MxEjoiUvLaPF7socMMVguogps1vm7ftCGmKXBCgrTEDBLHAvVhPQFEh5dXofGLcrnsS6WTg3P6tZYWwNcQRK"
+            }
+          ],
+          "endpoints": []
+        },
+        "core_signature": "ed25519.2Z5b2XdJGwnZsSE1ZDtgCFwaFTt3WJS7grkfPPna1yQFbwiowTz2EmUNjzWPNtK39BAhrbcx4TiHxjhazWrC3YBC"
+      },
+      "expected_history_valid": false,
+      "error_code": "key_history_invalid"
     }
   ]
 }

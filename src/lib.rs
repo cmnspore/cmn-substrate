@@ -1,45 +1,44 @@
-//! Substrate - Shared library for CMN (Code Mycelial Network)
+//! Shared library of the Content Mycelial Network (CMN).
 //!
-//! This library provides common data structures and utilities shared between
-//! hypha (client) and synapse (indexer).
+//! Documents, signatures, the content tree, and the rules that connect them, as used
+//! by Hypha (client) and Synapse (indexer).
 //!
-//! **Zero I/O, WASM-compatible.** All algorithms (tree hashing, signatures,
-//! schema validation) operate on in-memory data only. Filesystem traversal
-//! lives in downstream crates (e.g. cmn-hypha).
+//! The core does no I/O and reads no clock, so it also runs in WebAssembly. Archives
+//! and HTTP are optional features.
 
 #[cfg(any(feature = "archive-ruzstd", feature = "archive-zstd"))]
 pub mod archive;
 #[cfg(feature = "client")]
 pub mod client;
 pub mod crypto;
+pub mod error;
+pub mod json;
+pub mod local_name;
 pub mod model;
 pub mod schemas;
 pub mod tree;
 pub mod uri;
-pub mod util;
 
-pub use crypto::{
-    HashAlgorithm, KeyAlgorithm, SignatureAlgorithm, compute_blake3_hash, compute_signature,
-    format_hash, format_key, format_signature, parse_hash, parse_key, parse_signature,
-    verify_json_signature, verify_signature,
-};
+pub use crypto::{Ed25519Signer, Hash, Key, Signature, Signer};
+pub use error::{Error, ErrorCode, Result};
+pub use json::{canonical_json, parse_json};
 pub use model::*;
-pub use schemas::{SchemaType, detect_schema_type, validate as validate_schema};
-pub use tree::{
-    DirEntry, DirReader, TreeEntry, compute_tree_hash_from_entries, flatten_entries, max_mtime,
-    walk_dir,
-};
-pub use uri::{
-    CmnUri, CmnUriKind, build_domain_uri, build_mycelium_uri, build_spore_uri, build_taste_uri,
-    cmn_entry_url, normalize_and_validate_url, normalize_taste_target_uri, parse_uri,
-    validate_domain,
-};
-pub use util::{
-    VersionOrder, compare_version_timestamps, is_safe_local_path_segment, local_dir_name,
-    validate_timestamp_not_future,
-};
+pub use schemas::SchemaType;
+pub use tree::{Blob, BlobHasher, FileMode, Tree, TreeBuilder, TreeFile, TreeListing};
+pub use uri::{CmnUri, CmnUriKind, Domain, check_transport_url};
 
-#[cfg(feature = "client")]
-pub fn parse_json_no_duplicates(bytes: &[u8]) -> anyhow::Result<serde_json::Value> {
-    client::json_from_slice_reject_duplicates(bytes, "payload")
+/// Check a declared time against the present, allowing for clocks that differ.
+pub fn check_not_in_future(
+    declared_epoch_ms: u64,
+    now_epoch_ms: u64,
+    max_skew_ms: u64,
+) -> Result<()> {
+    let ahead = declared_epoch_ms.saturating_sub(now_epoch_ms);
+    if ahead > max_skew_ms {
+        error::fail!(
+            TimestampInFuture,
+            "declared time is {ahead} ms ahead (tolerance {max_skew_ms} ms)"
+        );
+    }
+    Ok(())
 }

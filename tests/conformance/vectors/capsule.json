@@ -1,70 +1,978 @@
 {
   "version": "cmn-conformance-v1",
-  "description": "Two-layer capsule signature verification scenarios. Tests the relationship between core_signature (author) and capsule_signature (host).",
+  "description": "Two-layer signatures and URI hashes of spore, mycelium, and taste capsules. A verifier checks the document against request_uri, author_key, and host_key. Signatures are deterministic and made with public test seeds; never use these keys outside tests.",
+  "test_keys": {
+    "author": {
+      "seed_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "public_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+    },
+    "host": {
+      "seed_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "public_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew"
+    },
+    "third": {
+      "seed_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "public_key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h"
+    },
+    "taster": {
+      "seed_hex": "4444444444444444444444444444444444444444444444444444444444444444",
+      "public_key": "ed25519.FVdnakemjhcemfWUgNR2AERbk5Pog7zJ1UF2LjbocBUj"
+    }
+  },
   "cases": [
     {
-      "id": "valid_self_hosted",
-      "description": "Self-hosted spore: author and host are the same domain, both signatures use the same key",
-      "uri_domain": "cmn.dev",
-      "core_domain": "cmn.dev",
-      "core_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-      "capsule_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-      "core_signature_valid": true,
-      "capsule_signature_valid": true,
-      "is_replicate": false,
+      "id": "spore_self_hosted",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.4D2fpLhrys5ihVjLZrymi7PseRYd3FwZNw4xrpb22SHK8xgVNAndX6KqYeC759hnS4GHLZQ192tqUWBnhftwx6Je"
+      },
+      "request_uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
       "expected_valid": true
     },
     {
-      "id": "valid_replicate",
-      "description": "Replicate: core.domain differs from URI domain, core_signature uses author key, capsule_signature uses host key",
-      "uri_domain": "mirror.dev",
-      "core_domain": "cmn.dev",
-      "core_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-      "capsule_key": "ed25519.CJfRUQxyonG6B5mnztsNUqxknbFT89DJdrdrzV9F96mU",
-      "core_signature_valid": true,
-      "capsule_signature_valid": true,
-      "is_replicate": true,
-      "expected_valid": true,
-      "note": "core_signature verifies against author (cmn.dev) key, capsule_signature verifies against host (mirror.dev) key"
+      "id": "spore_replicate",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://host.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.2Se7ohWrTjQF3hKCoA4Sc794V3P4Awy3mTzcPHJhu8t4vyM9Nw5mJ8LQMyc97fjXzDoj85no7ymooaeQ7npqUiig"
+      },
+      "request_uri": "cmn://host.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+      "expected_valid": true
     },
     {
-      "id": "invalid_core_signature",
-      "description": "Tampered core: core_signature does not verify against core_key",
-      "uri_domain": "cmn.dev",
-      "core_domain": "cmn.dev",
-      "core_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-      "capsule_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-      "core_signature_valid": false,
-      "capsule_signature_valid": true,
-      "is_replicate": false,
+      "id": "mycelium",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/mycelium.json",
+        "capsule": {
+          "uri": "cmn://author.example/mycelium/b3.CARYUWJvf9kduoyEHSReN3eZcRYTtrbYLAvMj37yNzGk",
+          "core": {
+            "cmn": "v1/mycelium",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "name": "author.example",
+            "synopsis": "",
+            "updated_at_epoch_ms": 1000
+          },
+          "core_signature": "ed25519.4y3gaPLBSc7g6KFTNb1vdDJu2Fkh5JkmPjTbx83eWuXp8ehU3fh7aVjcCjGwwCSK3QNRgKXx35tYF9wSbDA3XkRQ"
+        },
+        "capsule_signature": "ed25519.54QEoXg5nS4qbYX18jPpAbwhSNmYvnb3ADcqh36dPrHKyYw14D5wJASLQijdFdHS3oYmG3ePEpwP3UWzCsrURhQc"
+      },
+      "request_uri": "cmn://author.example/mycelium/b3.CARYUWJvf9kduoyEHSReN3eZcRYTtrbYLAvMj37yNzGk",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": true
+    },
+    {
+      "id": "taste",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/taste.json",
+        "capsule": {
+          "uri": "cmn://taster.example/taste/b3.YYDy9FNpwKp3BZwuE1QE5wamqyCNAZ8GEWwJJhVAB96",
+          "core": {
+            "cmn": "v1/taste",
+            "domain": "taster.example",
+            "key": "ed25519.FVdnakemjhcemfWUgNR2AERbk5Pog7zJ1UF2LjbocBUj",
+            "target_uri": "cmn://author.example/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3",
+            "verdict": "safe",
+            "tasted_at_epoch_ms": 1000
+          },
+          "core_signature": "ed25519.3UzUQxJDzyr8fPpYMvot1Y2MFQtasbwNxsRnxLXu54ZH1qwVUMJrHsoxxZJmAWe1UW5PttcLpgFWiYWuoXWqvXNY"
+        },
+        "capsule_signature": "ed25519.2dswEHDGDQui4SMLtpfSEQJdcpCej5ETynqgS7izgwGZEGbkgzGHGk4QBS9GUkxbeKzWZtXFe1b9dFFzzW8nbgUt"
+      },
+      "request_uri": "cmn://taster.example/taste/b3.YYDy9FNpwKp3BZwuE1QE5wamqyCNAZ8GEWwJJhVAB96",
+      "author_key": "ed25519.FVdnakemjhcemfWUgNR2AERbk5Pog7zJ1UF2LjbocBUj",
+      "host_key": "ed25519.FVdnakemjhcemfWUgNR2AERbk5Pog7zJ1UF2LjbocBUj",
+      "expected_valid": true
+    },
+    {
+      "id": "spore_optional_fields_omitted",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.8YUS53565VhCKEkR62jNDsVf9t7Up5ASX4pADjpVWaj9",
+          "core": {
+            "cmn": "v1/spore",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.58B7AXQKkCafFHVE58ZsWqaGhBCavV7s1zrBpapD9bUCEbGBe5NqJSTSnu1NyyZEE3DQkVmR5UQbTRa1tQKcRM8u",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.5w6c3W34yVHwVqbqkpfQVNxgqa2crbDH4TRx3d2b5iH8KZwwbpqBxjWDRqg8REkM97m2ju3KYyJfNA6gS6DNXjDb"
+      },
+      "request_uri": "cmn://author.example/b3.8YUS53565VhCKEkR62jNDsVf9t7Up5ASX4pADjpVWaj9",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": true
+    },
+    {
+      "id": "spore_empty_optional_arrays_are_different_bytes",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.B7SFf6PTUpHcdZrSyvHnfTonvZSoy2EGSUR7aPSwbshr",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.4FbHkbnyT83pBtEUNyzDsFUQTfQmbLQcw6RPtSQGXH71N8wWma8VnPHMrWHBPPzu7KsJPYGTb4kwh7YtxWeWxQ3P",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.51kvwCwqKeaTtuWNcH891XhYb5WpznQqLa2ysVBt2dun7h8jLCYgMuNTPwBPAKGfwSsgsHSAZUgQmMoSZdPPBu9t"
+      },
+      "request_uri": "cmn://author.example/b3.B7SFf6PTUpHcdZrSyvHnfTonvZSoy2EGSUR7aPSwbshr",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": true
+    },
+    {
+      "id": "unknown_fields_are_signed_and_ignored",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.B8EVmSDXiwqcoXJXuCYd3KWHpDryHrX2vYaGpHTq1Gy8",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            },
+            "future_field": {
+              "z": null,
+              "a": [
+                "é",
+                1
+              ]
+            }
+          },
+          "core_signature": "ed25519.4SLRUr88b8zka3cgCVe2LxxVbT7tCWJyPxXTs4a6fjyNVNsGCaGuxYkL4GUPLQdBnWdZwZKcJL9re7ZBvyZWekyz",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ],
+          "future_hosting": true
+        },
+        "capsule_signature": "ed25519.61TRpMG5TQCDa7U41iaQ4pSTpP48CmDCS4nhhDGFrxxpTMouL4oniT3iy1tB9ByU3MeHBBr6yAHjTFEYSVQkzQFb"
+      },
+      "request_uri": "cmn://author.example/b3.B8EVmSDXiwqcoXJXuCYd3KWHpDryHrX2vYaGpHTq1Gy8",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": true
+    },
+    {
+      "id": "mycelium_unknown_nutrient_fields",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/mycelium.json",
+        "capsule": {
+          "uri": "cmn://author.example/mycelium/b3.3q9pXKSk9BAXWAacuq8fkBnMQHv76pD2BkKwaoFajQx1",
+          "core": {
+            "cmn": "v1/mycelium",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "name": "author.example",
+            "synopsis": "",
+            "updated_at_epoch_ms": 1000,
+            "nutrients": [
+              {
+                "type": "lightning",
+                "offer": "lno1qgsq"
+              },
+              {
+                "type": "future_network",
+                "handle": {
+                  "a": 1
+                }
+              }
+            ]
+          },
+          "core_signature": "ed25519.61f9btxvDbjUUa1GtYmYfjYQdtbAbeczG2ecYtc8kJBCfiN2Mfe8WHZuKFEwenPwcm8EBrsPeFcvnbCurmYf2FCf"
+        },
+        "capsule_signature": "ed25519.3QWCJdbDBzi1XGKPa1ebbPx9mTu12M69e6sN3Fshj76jAnugd4sxkYMMxZ2grDqeZktVz8UY9bfv4Acg6K8kAP2x"
+      },
+      "request_uri": "cmn://author.example/mycelium/b3.3q9pXKSk9BAXWAacuq8fkBnMQHv76pD2BkKwaoFajQx1",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": true
+    },
+    {
+      "id": "timestamp_at_safe_integer_limit",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.CPfmThfmpwuLYXxWp9xjfCN9BSWXNGLypLD5wZRUqNTB",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 9007199254740991,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.4u7XBwLvG3YHhPXrNTmrDHkL8CRdGfMQAy5Awo4QjkT4r3v1vLXK4wRRkH85hD4FLtigavZMX68zjjzZnX7DY9MC",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.5WVX1pXfRQv66Banwp8scBs1VtU8xpv3oMAMZHLpbUo2x9EfPnDBhJbNZNa1XDSBBnSeFPGQzh953vGyozVK7dU8"
+      },
+      "request_uri": "cmn://author.example/b3.CPfmThfmpwuLYXxWp9xjfCN9BSWXNGLypLD5wZRUqNTB",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": true
+    },
+    {
+      "id": "unknown_field_changed",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.DH7V5n4txQTirEsMKbEeBzSipL45DLo9sX76yiMXgWDD",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            },
+            "future_field": 2
+          },
+          "core_signature": "ed25519.5Ke1sJ4YK4rkXSvd33oAjsHBH24D7LEMS3nT9VGpSU9T3s1Kibhxg2fY1oWtbAYjHM1iJqMbfNKErJdfB2rEqVz4",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.5w6sPa1a8hFVxyXevgzmCMdtupqefHMCfMMY5JCtjWAtZujB3wEvWWNvfeVH1npDMahAucN7VhPSSsnTCTDbiwVM"
+      },
+      "request_uri": "cmn://author.example/b3.DH7V5n4txQTirEsMKbEeBzSipL45DLo9sX76yiMXgWDD",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
       "expected_valid": false,
-      "error_code": "sig_failed"
+      "error_code": "uri_hash_mismatch"
     },
     {
-      "id": "invalid_capsule_signature",
-      "description": "Tampered capsule: capsule_signature does not verify against host domain key",
-      "uri_domain": "cmn.dev",
-      "core_domain": "cmn.dev",
-      "core_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-      "capsule_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-      "core_signature_valid": true,
-      "capsule_signature_valid": false,
-      "is_replicate": false,
+      "id": "author_key_not_confirmed",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://host.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.2Se7ohWrTjQF3hKCoA4Sc794V3P4Awy3mTzcPHJhu8t4vyM9Nw5mJ8LQMyc97fjXzDoj85no7ymooaeQ7npqUiig"
+      },
+      "request_uri": "cmn://host.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+      "author_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
       "expected_valid": false,
-      "error_code": "sig_failed"
+      "error_code": "key_untrusted"
     },
     {
-      "id": "replicate_detection",
-      "description": "Replicate identification: core.domain != URI domain indicates a mirror, not a forgery",
-      "uri_domain": "mirror.dev",
-      "core_domain": "original.dev",
-      "core_key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-      "capsule_key": "ed25519.CJfRUQxyonG6B5mnztsNUqxknbFT89DJdrdrzV9F96mU",
-      "core_signature_valid": true,
-      "capsule_signature_valid": true,
-      "is_replicate": true,
-      "expected_valid": true,
-      "note": "Implementations MUST verify core_signature against original.dev's key and capsule_signature against mirror.dev's key"
+      "id": "core_changed",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Tampered",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.5vAtH9YnSbCQGmUkhd2XKRbeEjoafmMVLixwo31r8Z6TyEL5H6WdVuSyokqRWNBTKkdPvwFjNE39Kfh6mmrDvzBN"
+      },
+      "request_uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": false,
+      "error_code": "uri_hash_mismatch"
+    },
+    {
+      "id": "content_swapped_by_host",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.2Yok1Z7ghSCCPgUtyZLmse85A5eTnmf14JNzFi3yefgF",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.DXWoEfvSLFs5gy75hjUjZmqs71YVjWEuiNr8Ayds2EFX"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.5yEknw4YD8geTkw97kKfrFCaUzFKe5z6md9Q2tBVvTU71914YNuH8W2mrjzTpm51nn6ZnKdK4FT2rB7wkvPz5Qzr"
+      },
+      "request_uri": "cmn://author.example/b3.2Yok1Z7ghSCCPgUtyZLmse85A5eTnmf14JNzFi3yefgF",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+      "expected_valid": false,
+      "error_code": "signature_invalid"
+    },
+    {
+      "id": "hosting_changed_without_resigning",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "restricted",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.4D2fpLhrys5ihVjLZrymi7PseRYd3FwZNw4xrpb22SHK8xgVNAndX6KqYeC759hnS4GHLZQ192tqUWBnhftwx6Je"
+      },
+      "request_uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": false,
+      "error_code": "signature_invalid"
+    },
+    {
+      "id": "hosting_changed_keeps_uri",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "restricted",
+          "replicable": false,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.3LAhtArDY4SiPmWzifNXWzKbXJ8n8tNXMmgHiPJyY63tsFgh3d5G8qmHfyyHpckr5nyxi2iyp1gm7H4sLZ3bAFMz"
+      },
+      "request_uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": true
+    },
+    {
+      "id": "uri_hash_is_not_the_core_hash",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.4RP15Evt4pwHi8LNPdWNSpFURx4n2W7Sz8gbL5wPjEaeoPcDz7WjdCLqDcc9N6jgjMU8Sc4EChaNMLgpp2fSV83b"
+      },
+      "request_uri": "cmn://author.example/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": false,
+      "error_code": "uri_hash_mismatch"
+    },
+    {
+      "id": "another_object_returned",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.4D2fpLhrys5ihVjLZrymi7PseRYd3FwZNw4xrpb22SHK8xgVNAndX6KqYeC759hnS4GHLZQ192tqUWBnhftwx6Je"
+      },
+      "request_uri": "cmn://author.example/b3.9t7mhSnApNSH12adjM6YQnHhQTmSSCcWW7bDj3mX7sb3",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": false,
+      "error_code": "uri_mismatch"
+    },
+    {
+      "id": "another_host_returned",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://host.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.2Se7ohWrTjQF3hKCoA4Sc794V3P4Awy3mTzcPHJhu8t4vyM9Nw5mJ8LQMyc97fjXzDoj85no7ymooaeQ7npqUiig"
+      },
+      "request_uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew",
+      "expected_valid": false,
+      "error_code": "uri_mismatch"
+    },
+    {
+      "id": "another_kind_requested",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/mycelium.json",
+        "capsule": {
+          "uri": "cmn://author.example/mycelium/b3.CARYUWJvf9kduoyEHSReN3eZcRYTtrbYLAvMj37yNzGk",
+          "core": {
+            "cmn": "v1/mycelium",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "name": "author.example",
+            "synopsis": "",
+            "updated_at_epoch_ms": 1000
+          },
+          "core_signature": "ed25519.4y3gaPLBSc7g6KFTNb1vdDJu2Fkh5JkmPjTbx83eWuXp8ehU3fh7aVjcCjGwwCSK3QNRgKXx35tYF9wSbDA3XkRQ"
+        },
+        "capsule_signature": "ed25519.54QEoXg5nS4qbYX18jPpAbwhSNmYvnb3ADcqh36dPrHKyYw14D5wJASLQijdFdHS3oYmG3ePEpwP3UWzCsrURhQc"
+      },
+      "request_uri": "cmn://author.example/b3.CARYUWJvf9kduoyEHSReN3eZcRYTtrbYLAvMj37yNzGk",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": false,
+      "error_code": "uri_mismatch"
+    },
+    {
+      "id": "core_of_another_type",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.5dKP1ZRCcjJVSibK2KazwDHWwBrHDWZRWkBCAiMfPs5Q",
+          "core": {
+            "cmn": "v1/mycelium",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.4SHJbSAC9P5QJPVo3YhquDyWKdQxiGSWFaeqCmr2aMQSZJytaRnbmQdA88wSX8h57Rw1kscFG3TN1JThwueMbz2P",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.2RpBW2z7w9e11EJqtBVvqLeZXaMf2KxTrpfPkBkthFwSmjhJQEsHARtDE9bimrRHpHb73m8GYTqfy6M7F1tCUCpD"
+      },
+      "request_uri": "cmn://author.example/b3.5dKP1ZRCcjJVSibK2KazwDHWwBrHDWZRWkBCAiMfPs5Q",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": false,
+      "error_code": "schema_invalid"
+    },
+    {
+      "id": "missing_access",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.2nfdpHxr7hXFvAVhyBSdb8duZnP5eU6i5bz3pCM1kVnRLh3ygKPBWerjvKL1EQYcwtwNsjRkhPaBRxg8hWjvWbDr"
+      },
+      "request_uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": false,
+      "error_code": "schema_invalid"
+    },
+    {
+      "id": "missing_replicable",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.3A5iPwfX8mNBH38kxUUGshgkK8TjA9jEr3memx4VK5P7MfU5n9n3vU9uHL6sMv3FgyJfysvHHtvN6ZBXVfrGHtQG",
+          "access": "public",
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.Bd6D585eRnR9ds1qYSGusisfBSVekT87Qw1J7LtfYWu7srNr2yHe7bM9KibXYvxETBmhJmNVjH78Rf7d4AeB18v"
+      },
+      "request_uri": "cmn://author.example/b3.nbxNXhZfPuqUzgN1Nrg35xpAnz97scacaiAoaBhqbxL",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": false,
+      "error_code": "schema_invalid"
+    },
+    {
+      "id": "missing_tree_hash",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.DygFMJadkuxfxLQf74958usJVepb6KLduyncibCqxfcE",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc"
+            }
+          },
+          "core_signature": "ed25519.5QnhJFNHTcc9jpUvBZzbq65Cp2L8KLLQY5iCP2G7x5HAaVHjVDsHeoMn8oVzyPkcRutmPx3ahRQpHyjDWZwDR8Z8",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.2FZ3NLFa9ZjKK3qT9v4ftQMUuRRrMLPRyfu7z2sXi1XLUEE8xJY1n4QZvBTkCa1YkioWMn4YKuP6QegCXgyqrDG"
+      },
+      "request_uri": "cmn://author.example/b3.DygFMJadkuxfxLQf74958usJVepb6KLduyncibCqxfcE",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": false,
+      "error_code": "schema_invalid"
+    },
+    {
+      "id": "missing_size",
+      "document": {
+        "$schema": "https://cmn.dev/schemas/v1/spore.json",
+        "capsule": {
+          "uri": "cmn://author.example/b3.GUCUsu12eBTnTjsfosXqY1uwpCgsHe88QQ1fs3mSGdj8",
+          "core": {
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
+            "license": "MIT",
+            "mutations": [],
+            "updated_at_epoch_ms": 1000,
+            "bonds": [],
+            "tree": {
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
+            }
+          },
+          "core_signature": "ed25519.2ZVpWGm1Kv6sbnxHWwSAvE8RiFkzxfjhQXStW13GBddg29UFcfYegXHzRV8AwJaNZmYKXWefPF2RmKnxRSJLjrsm",
+          "access": "public",
+          "replicable": true,
+          "dist": [
+            {
+              "type": "archive"
+            }
+          ]
+        },
+        "capsule_signature": "ed25519.4woxat6HRZKXVbEpHXXaXaNvEgMNp2V9KofAV5dEDAb2zz9fRP9TV68oknKrYCUeirYB4bFVZox65FVQ4xQGGMQM"
+      },
+      "request_uri": "cmn://author.example/b3.GUCUsu12eBTnTjsfosXqY1uwpCgsHe88QQ1fs3mSGdj8",
+      "author_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "host_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+      "expected_valid": false,
+      "error_code": "schema_invalid"
     }
   ]
 }

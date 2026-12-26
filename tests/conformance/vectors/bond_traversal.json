@@ -1,97 +1,399 @@
 {
   "version": "cmn-conformance-v1",
-  "description": "Bond traversal and lineage resolution test vectors. Tests BFS/DFS graph operations on spore bond relationships.",
+  "description": "03-spore §2.4: breadth-first traversal of the bond graph. A result is a set of directed edges, always written in the direction the bond was declared. A relation filter applies to every edge followed. Edge order is not significant.",
   "cases": [
     {
-      "id": "direct_spawned_from",
-      "description": "A spore that was spawned_from another has a direct lineage link",
-      "spore_uri": "cmn://b.dev/b3.child",
-      "bonds": [
-        { "relation": "spawned_from", "uri": "cmn://a.dev/b3.parent" }
-      ],
-      "query": { "direction": "outbound", "relation": "spawned_from" },
-      "expected_uris": ["cmn://a.dev/b3.parent"],
-      "expected_depth": 1
-    },
-    {
-      "id": "chain_ancestry_depth_2",
-      "description": "Traversing spawned_from across two hops: grandchild → child → parent",
+      "id": "direct_outbound",
       "graph": [
-        { "uri": "cmn://c.dev/b3.grandchild", "bonds": [{ "relation": "spawned_from", "uri": "cmn://b.dev/b3.child" }] },
-        { "uri": "cmn://b.dev/b3.child", "bonds": [{ "relation": "spawned_from", "uri": "cmn://a.dev/b3.parent" }] },
-        { "uri": "cmn://a.dev/b3.parent", "bonds": [] }
+        {
+          "uri": "cmn://grandchild.example/b3.CctzsbQfrLLKZG9LCsm4C5HJ5busZCCSyNTvNp25XeHK",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ"
+            }
+          ]
+        },
+        {
+          "uri": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://parent.example/b3.AbeyZaMEbwFuqDHhXdagm5uDR9wnvfQtm9qbiYYPnUJQ"
+            }
+          ]
+        },
+        {
+          "uri": "cmn://parent.example/b3.AbeyZaMEbwFuqDHhXdagm5uDR9wnvfQtm9qbiYYPnUJQ",
+          "bonds": []
+        }
       ],
-      "query": { "start": "cmn://c.dev/b3.grandchild", "direction": "outbound", "relation": "spawned_from", "max_depth": 10 },
-      "expected_uris": ["cmn://b.dev/b3.child", "cmn://a.dev/b3.parent"],
-      "expected_depth": 2
+      "query": {
+        "start": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ",
+        "direction": "outbound",
+        "relation": "spawned_from",
+        "max_depth": 1
+      },
+      "expected_edges": [
+        {
+          "from": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ",
+          "relation": "spawned_from",
+          "to": "cmn://parent.example/b3.AbeyZaMEbwFuqDHhXdagm5uDR9wnvfQtm9qbiYYPnUJQ",
+          "depth": 1
+        }
+      ],
+      "expected_truncated": false
     },
     {
-      "id": "depth_limit_respected",
-      "description": "Traversal stops at max_depth even if more ancestors exist",
+      "id": "two_hops",
       "graph": [
-        { "uri": "cmn://c.dev/b3.grandchild", "bonds": [{ "relation": "spawned_from", "uri": "cmn://b.dev/b3.child" }] },
-        { "uri": "cmn://b.dev/b3.child", "bonds": [{ "relation": "spawned_from", "uri": "cmn://a.dev/b3.parent" }] },
-        { "uri": "cmn://a.dev/b3.parent", "bonds": [] }
+        {
+          "uri": "cmn://grandchild.example/b3.CctzsbQfrLLKZG9LCsm4C5HJ5busZCCSyNTvNp25XeHK",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ"
+            }
+          ]
+        },
+        {
+          "uri": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://parent.example/b3.AbeyZaMEbwFuqDHhXdagm5uDR9wnvfQtm9qbiYYPnUJQ"
+            }
+          ]
+        },
+        {
+          "uri": "cmn://parent.example/b3.AbeyZaMEbwFuqDHhXdagm5uDR9wnvfQtm9qbiYYPnUJQ",
+          "bonds": []
+        }
       ],
-      "query": { "start": "cmn://c.dev/b3.grandchild", "direction": "outbound", "relation": "spawned_from", "max_depth": 1 },
-      "expected_uris": ["cmn://b.dev/b3.child"],
-      "expected_depth": 1
+      "query": {
+        "start": "cmn://grandchild.example/b3.CctzsbQfrLLKZG9LCsm4C5HJ5busZCCSyNTvNp25XeHK",
+        "direction": "outbound",
+        "relation": "spawned_from",
+        "max_depth": 10
+      },
+      "expected_edges": [
+        {
+          "from": "cmn://grandchild.example/b3.CctzsbQfrLLKZG9LCsm4C5HJ5busZCCSyNTvNp25XeHK",
+          "relation": "spawned_from",
+          "to": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ",
+          "depth": 1
+        },
+        {
+          "from": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ",
+          "relation": "spawned_from",
+          "to": "cmn://parent.example/b3.AbeyZaMEbwFuqDHhXdagm5uDR9wnvfQtm9qbiYYPnUJQ",
+          "depth": 2
+        }
+      ],
+      "expected_truncated": false
     },
     {
-      "id": "inbound_descendants",
-      "description": "Inbound query finds all spores that were spawned_from a given spore",
+      "id": "depth_limit",
       "graph": [
-        { "uri": "cmn://b.dev/b3.fork1", "bonds": [{ "relation": "spawned_from", "uri": "cmn://a.dev/b3.original" }] },
-        { "uri": "cmn://c.dev/b3.fork2", "bonds": [{ "relation": "spawned_from", "uri": "cmn://a.dev/b3.original" }] },
-        { "uri": "cmn://a.dev/b3.original", "bonds": [] }
+        {
+          "uri": "cmn://grandchild.example/b3.CctzsbQfrLLKZG9LCsm4C5HJ5busZCCSyNTvNp25XeHK",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ"
+            }
+          ]
+        },
+        {
+          "uri": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://parent.example/b3.AbeyZaMEbwFuqDHhXdagm5uDR9wnvfQtm9qbiYYPnUJQ"
+            }
+          ]
+        },
+        {
+          "uri": "cmn://parent.example/b3.AbeyZaMEbwFuqDHhXdagm5uDR9wnvfQtm9qbiYYPnUJQ",
+          "bonds": []
+        }
       ],
-      "query": { "start": "cmn://a.dev/b3.original", "direction": "inbound", "relation": "spawned_from" },
-      "expected_uris_unordered": ["cmn://b.dev/b3.fork1", "cmn://c.dev/b3.fork2"]
+      "query": {
+        "start": "cmn://grandchild.example/b3.CctzsbQfrLLKZG9LCsm4C5HJ5busZCCSyNTvNp25XeHK",
+        "direction": "outbound",
+        "relation": "spawned_from",
+        "max_depth": 1
+      },
+      "expected_edges": [
+        {
+          "from": "cmn://grandchild.example/b3.CctzsbQfrLLKZG9LCsm4C5HJ5busZCCSyNTvNp25XeHK",
+          "relation": "spawned_from",
+          "to": "cmn://child.example/b3.ERZjAb2NXELr9Atgi8xM9FjqsqNg9ir7f8DcWhtsx9wQ",
+          "depth": 1
+        }
+      ],
+      "expected_truncated": true
     },
     {
-      "id": "mixed_relations_filtered",
-      "description": "When filtering by relation, only matching bonds are traversed",
-      "spore_uri": "cmn://b.dev/b3.app",
-      "bonds": [
-        { "relation": "spawned_from", "uri": "cmn://a.dev/b3.template" },
-        { "relation": "depends_on", "uri": "cmn://c.dev/b3.lib" },
-        { "relation": "follows", "uri": "cmn://d.dev/b3.strain" }
-      ],
-      "query": { "direction": "outbound", "relation": "depends_on" },
-      "expected_uris": ["cmn://c.dev/b3.lib"]
-    },
-    {
-      "id": "all_relations_unfiltered",
-      "description": "Without relation filter, all outbound bonds are returned",
-      "spore_uri": "cmn://b.dev/b3.app",
-      "bonds": [
-        { "relation": "spawned_from", "uri": "cmn://a.dev/b3.template" },
-        { "relation": "depends_on", "uri": "cmn://c.dev/b3.lib" }
-      ],
-      "query": { "direction": "outbound" },
-      "expected_uris_unordered": ["cmn://a.dev/b3.template", "cmn://c.dev/b3.lib"]
-    },
-    {
-      "id": "cycle_detection",
-      "description": "Bond traversal must not loop infinitely when cycles exist",
+      "id": "inbound",
       "graph": [
-        { "uri": "cmn://a.dev/b3.alpha", "bonds": [{ "relation": "depends_on", "uri": "cmn://b.dev/b3.beta" }] },
-        { "uri": "cmn://b.dev/b3.beta", "bonds": [{ "relation": "depends_on", "uri": "cmn://a.dev/b3.alpha" }] }
+        {
+          "uri": "cmn://fork1.example/b3.Gs5yYi2LgpPxRAJZk4mFSjBozmuErGP4bKgAUbGEfKGi",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://original.example/b3.A9iQ6o7MRR9s8o7MLV4ExRXuiPmnzg9e1spuUFoztJk8"
+            }
+          ]
+        },
+        {
+          "uri": "cmn://fork2.example/b3.8tbvegrkAtS3nxM2Zbx7FcgNNUTYtGBdZ5HfwTHUToQR",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://original.example/b3.A9iQ6o7MRR9s8o7MLV4ExRXuiPmnzg9e1spuUFoztJk8"
+            }
+          ]
+        },
+        {
+          "uri": "cmn://original.example/b3.A9iQ6o7MRR9s8o7MLV4ExRXuiPmnzg9e1spuUFoztJk8",
+          "bonds": []
+        }
       ],
-      "query": { "start": "cmn://a.dev/b3.alpha", "direction": "outbound", "relation": "depends_on", "max_depth": 10 },
-      "expected_uris": ["cmn://b.dev/b3.beta"],
-      "note": "Each URI must appear at most once in results — BFS/DFS must track visited nodes"
+      "query": {
+        "start": "cmn://original.example/b3.A9iQ6o7MRR9s8o7MLV4ExRXuiPmnzg9e1spuUFoztJk8",
+        "direction": "inbound",
+        "relation": "spawned_from",
+        "max_depth": 1
+      },
+      "expected_edges": [
+        {
+          "from": "cmn://fork1.example/b3.Gs5yYi2LgpPxRAJZk4mFSjBozmuErGP4bKgAUbGEfKGi",
+          "relation": "spawned_from",
+          "to": "cmn://original.example/b3.A9iQ6o7MRR9s8o7MLV4ExRXuiPmnzg9e1spuUFoztJk8",
+          "depth": 1
+        },
+        {
+          "from": "cmn://fork2.example/b3.8tbvegrkAtS3nxM2Zbx7FcgNNUTYtGBdZ5HfwTHUToQR",
+          "relation": "spawned_from",
+          "to": "cmn://original.example/b3.A9iQ6o7MRR9s8o7MLV4ExRXuiPmnzg9e1spuUFoztJk8",
+          "depth": 1
+        }
+      ],
+      "expected_truncated": false
     },
     {
-      "id": "follows_non_transitive",
-      "description": "Follows bonds are non-transitive: if A follows B and B follows C, A does NOT follow C",
+      "id": "outbound_follows",
       "graph": [
-        { "uri": "cmn://a.dev/b3.service", "bonds": [{ "relation": "follows", "uri": "cmn://b.dev/b3.strain_chat" }] },
-        { "uri": "cmn://b.dev/b3.strain_chat", "bonds": [{ "relation": "follows", "uri": "cmn://c.dev/b3.strain_service" }] }
+        {
+          "uri": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://template.example/b3.4nWxsvbTaAEVHcNootbjZqzaq8LiiVb6TqZMHpyjFRCC"
+            },
+            {
+              "relation": "depends_on",
+              "uri": "cmn://lib.example/b3.9qzLe2nanExufhTArL2R23RLBE61611A3L3BNQvRQbti"
+            },
+            {
+              "relation": "follows",
+              "uri": "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49"
+            }
+          ]
+        }
       ],
-      "query": { "start": "cmn://a.dev/b3.service", "direction": "outbound", "relation": "follows", "max_depth": 1 },
-      "expected_uris": ["cmn://b.dev/b3.strain_chat"],
-      "note": "Per spec: follows is non-transitive. Depth 1 is the correct behavior for conformance checking."
+      "query": {
+        "start": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+        "direction": "outbound",
+        "relation": "follows",
+        "max_depth": 1
+      },
+      "expected_edges": [
+        {
+          "from": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+          "relation": "follows",
+          "to": "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49",
+          "depth": 1
+        }
+      ],
+      "expected_truncated": false
+    },
+    {
+      "id": "filter_applies_to_the_edge_not_the_target",
+      "graph": [
+        {
+          "uri": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://template.example/b3.4nWxsvbTaAEVHcNootbjZqzaq8LiiVb6TqZMHpyjFRCC"
+            },
+            {
+              "relation": "depends_on",
+              "uri": "cmn://lib.example/b3.9qzLe2nanExufhTArL2R23RLBE61611A3L3BNQvRQbti"
+            },
+            {
+              "relation": "follows",
+              "uri": "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49"
+            }
+          ]
+        },
+        {
+          "uri": "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49",
+          "bonds": [
+            {
+              "relation": "extends",
+              "uri": "cmn://root.example/b3.4v2WBQzemh6Ym4J3ETsNCnrLapG3Smnk1oLACbX5bVkF"
+            }
+          ]
+        }
+      ],
+      "query": {
+        "start": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+        "direction": "outbound",
+        "relation": "follows",
+        "max_depth": 1
+      },
+      "expected_edges": [
+        {
+          "from": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+          "relation": "follows",
+          "to": "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49",
+          "depth": 1
+        }
+      ],
+      "expected_truncated": false
+    },
+    {
+      "id": "unfiltered",
+      "graph": [
+        {
+          "uri": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+          "bonds": [
+            {
+              "relation": "spawned_from",
+              "uri": "cmn://template.example/b3.4nWxsvbTaAEVHcNootbjZqzaq8LiiVb6TqZMHpyjFRCC"
+            },
+            {
+              "relation": "depends_on",
+              "uri": "cmn://lib.example/b3.9qzLe2nanExufhTArL2R23RLBE61611A3L3BNQvRQbti"
+            },
+            {
+              "relation": "follows",
+              "uri": "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49"
+            }
+          ]
+        }
+      ],
+      "query": {
+        "start": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+        "direction": "outbound",
+        "max_depth": 1
+      },
+      "expected_edges": [
+        {
+          "from": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+          "relation": "spawned_from",
+          "to": "cmn://template.example/b3.4nWxsvbTaAEVHcNootbjZqzaq8LiiVb6TqZMHpyjFRCC",
+          "depth": 1
+        },
+        {
+          "from": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+          "relation": "depends_on",
+          "to": "cmn://lib.example/b3.9qzLe2nanExufhTArL2R23RLBE61611A3L3BNQvRQbti",
+          "depth": 1
+        },
+        {
+          "from": "cmn://app.example/b3.w9W2LjM64ZbWMTJEnFJn3nBNqSW35pYvUpVeJESYt9E",
+          "relation": "follows",
+          "to": "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49",
+          "depth": 1
+        }
+      ],
+      "expected_truncated": false
+    },
+    {
+      "id": "two_relations_to_one_target",
+      "graph": [
+        {
+          "uri": "cmn://a.example/b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+          "bonds": [
+            {
+              "relation": "follows",
+              "uri": "cmn://b.example/b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew"
+            },
+            {
+              "relation": "depends_on",
+              "uri": "cmn://b.example/b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew"
+            }
+          ]
+        }
+      ],
+      "query": {
+        "start": "cmn://a.example/b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+        "direction": "outbound",
+        "max_depth": 1
+      },
+      "expected_edges": [
+        {
+          "from": "cmn://a.example/b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+          "relation": "follows",
+          "to": "cmn://b.example/b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew",
+          "depth": 1
+        },
+        {
+          "from": "cmn://a.example/b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+          "relation": "depends_on",
+          "to": "cmn://b.example/b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew",
+          "depth": 1
+        }
+      ],
+      "expected_truncated": false
+    },
+    {
+      "id": "cycle",
+      "graph": [
+        {
+          "uri": "cmn://a.example/b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+          "bonds": [
+            {
+              "relation": "depends_on",
+              "uri": "cmn://b.example/b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew"
+            }
+          ]
+        },
+        {
+          "uri": "cmn://b.example/b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew",
+          "bonds": [
+            {
+              "relation": "depends_on",
+              "uri": "cmn://a.example/b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA"
+            }
+          ]
+        }
+      ],
+      "query": {
+        "start": "cmn://a.example/b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+        "direction": "outbound",
+        "relation": "depends_on",
+        "max_depth": 10
+      },
+      "expected_edges": [
+        {
+          "from": "cmn://a.example/b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+          "relation": "depends_on",
+          "to": "cmn://b.example/b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew",
+          "depth": 1
+        },
+        {
+          "from": "cmn://b.example/b3.k4Fm4HGhZFyASWFLBTbpvNicddw2VnMETzx9eGLCgew",
+          "relation": "depends_on",
+          "to": "cmn://a.example/b3.C7DgfCXkjeGG1ogQU1tXXtjJCnDMh2mhLDWRN5NYfERA",
+          "depth": 2
+        }
+      ],
+      "expected_truncated": false
     }
   ]
 }

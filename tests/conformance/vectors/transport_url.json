@@ -1,0 +1,62 @@
+{
+  "version": "cmn-conformance-v1",
+  "description": "01-substrate §3.2: URLs an HTTP client may request.",
+  "cases": [
+    {
+      "id": "https",
+      "url": "https://example.com/cmn/spore/x.json",
+      "valid": true
+    },
+    {
+      "id": "https_onion",
+      "url": "https://exampleonionaddress.onion/x",
+      "valid": true
+    },
+    {
+      "id": "http_onion",
+      "url": "http://exampleonionaddress.onion/x",
+      "valid": true
+    },
+    {
+      "id": "http_i2p",
+      "url": "http://example.i2p/x",
+      "valid": true
+    },
+    {
+      "id": "http",
+      "url": "http://example.com/x",
+      "valid": false,
+      "error_code": "insecure_url"
+    },
+    {
+      "id": "http_onion_lookalike",
+      "url": "http://example.onion.example.com/x",
+      "valid": false,
+      "error_code": "insecure_url"
+    },
+    {
+      "id": "file",
+      "url": "file:///etc/passwd",
+      "valid": false,
+      "error_code": "insecure_url"
+    },
+    {
+      "id": "ftp",
+      "url": "ftp://example.com/x",
+      "valid": false,
+      "error_code": "insecure_url"
+    },
+    {
+      "id": "credentials_in_url",
+      "url": "https://user:password@example.com/x",
+      "valid": false,
+      "error_code": "invalid_url"
+    },
+    {
+      "id": "relative",
+      "url": "/cmn/spore/x.json",
+      "valid": false,
+      "error_code": "invalid_url"
+    }
+  ]
+}

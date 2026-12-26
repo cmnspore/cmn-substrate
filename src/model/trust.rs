@@ -1,12 +1,100 @@
+//! Evidence that a key belongs to a domain, and policy for obtaining it.
+
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+use crate::crypto::Key;
+use crate::error::{Result, fail};
+use crate::uri::Domain;
+
+/// How a key was confirmed. Ordered from weaker to stronger.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum CapsuleHostingKind {
-    SelfHosted,
-    Replicate,
+pub enum KeyTrustClass {
+    /// A Synapse node says it saw the key. Must not be remembered.
+    SecondClass,
+    /// The domain itself confirmed the key.
+    FirstClass,
 }
 
+impl KeyTrustClass {
+    pub fn weaker(self, other: Self) -> Self {
+        self.min(other)
+    }
+}
+
+/// A statement that `key` belongs to `domain`, and for a retired key, until when.
+///
+/// Obtain it from [`VerifiedDomain`](super::VerifiedDomain). The other
+/// constructors are for facts that a client established earlier or accepts by
+/// policy; the caller answers for them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KeyEvidence {
+    domain: Domain,
+    key: Key,
+    class: KeyTrustClass,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    retired_at_epoch_ms: Option<u64>,
+}
+
+impl KeyEvidence {
+    pub(crate) fn confirmed(domain: Domain, key: Key, retired_at_epoch_ms: Option<u64>) -> Self {
+        Self {
+            domain,
+            key,
+            class: KeyTrustClass::FirstClass,
+            retired_at_epoch_ms,
+        }
+    }
+
+    /// A domain confirmation that the client stored earlier and still considers fresh.
+    pub fn remembered(domain: Domain, key: Key, retired_at_epoch_ms: Option<u64>) -> Self {
+        Self::confirmed(domain, key, retired_at_epoch_ms)
+    }
+
+    /// The word of a Synapse node.
+    pub fn witnessed(domain: Domain, key: Key, retired_at_epoch_ms: Option<u64>) -> Self {
+        Self {
+            domain,
+            key,
+            class: KeyTrustClass::SecondClass,
+            retired_at_epoch_ms,
+        }
+    }
+
+    pub fn domain(&self) -> &Domain {
+        &self.domain
+    }
+
+    pub fn key(&self) -> &Key {
+        &self.key
+    }
+
+    pub fn class(&self) -> KeyTrustClass {
+        self.class
+    }
+
+    pub fn retired_at_epoch_ms(&self) -> Option<u64> {
+        self.retired_at_epoch_ms
+    }
+
+    /// Check that this evidence is about the given key and domain at a declared time.
+    pub fn covers(&self, domain: &Domain, key: &Key, declared_at_epoch_ms: u64) -> Result<()> {
+        if self.domain != *domain || self.key != *key {
+            fail!(KeyUntrusted, "key {key} is not confirmed for {domain}");
+        }
+        if let Some(retired_at) = self.retired_at_epoch_ms
+            && declared_at_epoch_ms > retired_at
+        {
+            fail!(
+                KeyUntrusted,
+                "key {key} of {domain} was retired at {retired_at}, before the content was made"
+            );
+        }
+        Ok(())
+    }
+}
+
+/// When to ask the domain again although a stored confirmation exists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum KeyTrustRefreshPolicy {
@@ -15,197 +103,10 @@ pub enum KeyTrustRefreshPolicy {
     Offline,
 }
 
+/// Whether a Synapse witness is acceptable while a domain is unreachable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum KeyTrustWitnessPolicy {
     Allow,
     RequireDomain,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DomainKeyConfirmation {
-    Confirmed,
-    Rejected,
-    Unreachable,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum KeyTrustClass {
-    FirstClass,
-    SecondClass,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum KeyTrustWarning {
-    SynapseSource,
-    SynapseWitness,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum KeyTrustFailure {
-    OfflineCacheRequired,
-    DomainRejected,
-    DomainUnreachableWitnessDisabled,
-    DomainUnreachableWitnessRejected,
-    DomainUnreachableNoSynapse,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KeyTrustDecision {
-    Trusted {
-        trust_class: KeyTrustClass,
-        cache_key: bool,
-        warning: Option<KeyTrustWarning>,
-    },
-    Untrusted {
-        reason: KeyTrustFailure,
-    },
-}
-
-pub fn classify_capsule_hosting(uri_domain: &str, core_domain: &str) -> CapsuleHostingKind {
-    if uri_domain == core_domain {
-        CapsuleHostingKind::SelfHosted
-    } else {
-        CapsuleHostingKind::Replicate
-    }
-}
-
-pub fn evaluate_signed_capsule_validity(
-    core_signature_valid: bool,
-    capsule_signature_valid: bool,
-) -> bool {
-    core_signature_valid && capsule_signature_valid
-}
-
-pub fn needs_key_trust_refresh(
-    key_trusted_in_cache: bool,
-    refresh_policy: KeyTrustRefreshPolicy,
-) -> std::result::Result<bool, KeyTrustFailure> {
-    match refresh_policy {
-        KeyTrustRefreshPolicy::Expired => Ok(!key_trusted_in_cache),
-        KeyTrustRefreshPolicy::Always => Ok(true),
-        KeyTrustRefreshPolicy::Offline if key_trusted_in_cache => Ok(false),
-        KeyTrustRefreshPolicy::Offline => Err(KeyTrustFailure::OfflineCacheRequired),
-    }
-}
-
-pub fn decide_key_trust(
-    domain_confirmation: DomainKeyConfirmation,
-    witness_policy: KeyTrustWitnessPolicy,
-    from_synapse: bool,
-    synapse_confirms_key: Option<bool>,
-) -> KeyTrustDecision {
-    match domain_confirmation {
-        DomainKeyConfirmation::Confirmed => KeyTrustDecision::Trusted {
-            trust_class: KeyTrustClass::FirstClass,
-            cache_key: true,
-            warning: None,
-        },
-        DomainKeyConfirmation::Rejected => KeyTrustDecision::Untrusted {
-            reason: KeyTrustFailure::DomainRejected,
-        },
-        DomainKeyConfirmation::Unreachable => {
-            if matches!(witness_policy, KeyTrustWitnessPolicy::RequireDomain) {
-                return KeyTrustDecision::Untrusted {
-                    reason: KeyTrustFailure::DomainUnreachableWitnessDisabled,
-                };
-            }
-
-            if from_synapse {
-                return KeyTrustDecision::Trusted {
-                    trust_class: KeyTrustClass::SecondClass,
-                    cache_key: false,
-                    warning: Some(KeyTrustWarning::SynapseSource),
-                };
-            }
-
-            match synapse_confirms_key {
-                Some(true) => KeyTrustDecision::Trusted {
-                    trust_class: KeyTrustClass::SecondClass,
-                    cache_key: false,
-                    warning: Some(KeyTrustWarning::SynapseWitness),
-                },
-                Some(false) => KeyTrustDecision::Untrusted {
-                    reason: KeyTrustFailure::DomainUnreachableWitnessRejected,
-                },
-                None => KeyTrustDecision::Untrusted {
-                    reason: KeyTrustFailure::DomainUnreachableNoSynapse,
-                },
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-mod tests {
-
-    use super::*;
-
-    #[test]
-    fn test_classify_capsule_hosting() {
-        assert_eq!(
-            classify_capsule_hosting("cmn.dev", "cmn.dev"),
-            CapsuleHostingKind::SelfHosted
-        );
-        assert_eq!(
-            classify_capsule_hosting("mirror.dev", "cmn.dev"),
-            CapsuleHostingKind::Replicate
-        );
-    }
-
-    #[test]
-    fn test_needs_key_trust_refresh() {
-        assert!(!needs_key_trust_refresh(true, KeyTrustRefreshPolicy::Expired).unwrap());
-        assert!(needs_key_trust_refresh(false, KeyTrustRefreshPolicy::Always).unwrap());
-        assert_eq!(
-            needs_key_trust_refresh(false, KeyTrustRefreshPolicy::Offline),
-            Err(KeyTrustFailure::OfflineCacheRequired)
-        );
-    }
-
-    #[test]
-    fn test_decide_key_trust() {
-        assert_eq!(
-            decide_key_trust(
-                DomainKeyConfirmation::Confirmed,
-                KeyTrustWitnessPolicy::Allow,
-                false,
-                None
-            ),
-            KeyTrustDecision::Trusted {
-                trust_class: KeyTrustClass::FirstClass,
-                cache_key: true,
-                warning: None,
-            }
-        );
-        assert_eq!(
-            decide_key_trust(
-                DomainKeyConfirmation::Unreachable,
-                KeyTrustWitnessPolicy::Allow,
-                false,
-                Some(true)
-            ),
-            KeyTrustDecision::Trusted {
-                trust_class: KeyTrustClass::SecondClass,
-                cache_key: false,
-                warning: Some(KeyTrustWarning::SynapseWitness),
-            }
-        );
-        assert_eq!(
-            decide_key_trust(
-                DomainKeyConfirmation::Rejected,
-                KeyTrustWitnessPolicy::Allow,
-                false,
-                None
-            ),
-            KeyTrustDecision::Untrusted {
-                reason: KeyTrustFailure::DomainRejected,
-            }
-        );
-    }
 }

@@ -2,54 +2,54 @@
 
 The shared Rust library for CMN — data models, cryptographic verification, tree hashing, URI parsing, and JSON-schema validation used by Hypha and Synapse.
 
-Core library for the [Code Mycelial Network](https://cmn.dev) protocol. The default
-build performs no I/O and supports WASM; HTTP and archive support are opt-in.
+Core library for the [Content Mycelial Network](https://cmn.dev) protocol. The default
+build performs no I/O, reads no clock, and runs in WebAssembly; HTTP and archive support
+are opt-in.
 
 ## What it does
 
-- **Data models** — Spore, Mycelium, Taste, CMN entry structs with serde serialization
-- **Cryptography** — Ed25519 signatures and BLAKE3 content hashing with JCS canonicalization
-- **Tree hashing** — Git-like Merkle tree (blob_tree_blake3_nfc) with Unicode NFC normalization
-- **URI parsing** — `cmn://domain/b3.hash` with domain and URL validation;
-  use `client-safe-dns` for HTTP clients that also filter resolved addresses
-- **Schema validation** — Embedded JSON Schema (draft 2020-12) for all protocol artifacts
-- **HTTP client** — Optional async client for fetching manifests, mycelium, taste reports (feature-gated)
-- **Archive extraction** — Optional tar+zstd extraction with security hardening (feature-gated)
+- **Verification with one entrance** — `VerifiedDomain` for `cmn.json`, and
+  `CheckedCapsule` → `VerifiedCapsule` for spores, mycelia, and taste reports: schema, type,
+  requested URI, URI hash, both signatures, and evidence for both keys
+- **Signatures over what was received** — `Signed<T>` keeps the original JSON next to the
+  parsed value, so unknown fields never break a signature
+- **Domain state** — `DomainStatePin` detects rollback, forks, jumps, and unproven key changes
+- **Content tree** — `tree_blake3_nfc` as a stream, tree listings, and names that mean the
+  same on every platform
+- **Values that are valid by construction** — `Hash`, `Key`, `Signature`, `Domain`, `CmnUri`
+- **Stable error codes** — `Error::code()` returns an `ErrorCode` with a fixed lowercase name
+- **Bond graph and effective verdicts** — directed traversal, and one verdict per taster and
+  target
 
 ## Features
 
 | Feature | Description |
 |---------|-------------|
-| `client` | HTTP client via reqwest |
-| `client-safe-dns` | Client with DNS filtering (adds tokio) |
-| `archive-ruzstd` | Tar extraction with ruzstd (WASM-compatible) |
-| `archive-zstd` | Tar extraction with zstd (native, faster) |
+| `client` | HTTP client with the transport policy of the specification: https only, no private addresses, proxies for `.onion` and `.i2p`, credentials bound to a domain |
+| `client-synapse` | Client of a Synapse node |
+| `archive-zstd` | Read and write `tar+zstd` archives (native) |
+| `archive-ruzstd` | Read `tar+zstd` archives in pure Rust (also WebAssembly) |
 
 ## Usage
 
-```toml
-[dependencies]
-cmn-substrate = "0.4"
-```
-
-With the HTTP client and DNS filtering:
-
-```toml
-[dependencies]
-cmn-substrate = { version = "0.4", features = ["client-safe-dns"] }
-```
-
 ```rust
-use substrate::{parse_uri, validate_schema, compute_blake3_hash};
+use substrate::{CheckedCapsule, CmnUri, SporeCore, VerifiedCapsule, VerifiedDomain, parse_json};
 
-// Parse a CMN URI
-let hash = compute_blake3_hash(b"example");
-let uri = parse_uri(&format!("cmn://example.com/{hash}"))?;
-
-// Validate a document against its schema
-let doc: serde_json::Value = serde_json::from_str(&json_str)?;
-validate_schema(&doc)?;
+/// Verify a spore that is hosted by its author.
+fn verify(
+    cmn_json: &[u8],
+    spore_json: &[u8],
+    uri: &CmnUri,
+) -> substrate::Result<VerifiedCapsule<SporeCore>> {
+    let domain = VerifiedDomain::verify(parse_json(cmn_json)?, uri.domain())?;
+    let spore = CheckedCapsule::<SporeCore>::check(parse_json(spore_json)?, Some(uri))?;
+    let author = domain.key_evidence(&spore.document().core().key)?;
+    let host = domain.host_evidence(&spore)?;
+    spore.confirm(&author, &host)
+}
 ```
+
+Then build a `Tree` from every delivered file and call `SporeCore::verify_content`.
 
 ## License
 

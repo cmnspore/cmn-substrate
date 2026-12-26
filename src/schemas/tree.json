@@ -1,0 +1,98 @@
+{
+  "$id": "https://cmn.dev/schemas/v1/tree.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CMN Tree Listing",
+  "description": "The files of one content tree. The listing is not signed: it is valid only when the root hash rebuilt from its entries equals core.tree.hash of the spore.",
+  "type": "object",
+  "required": [
+    "$schema",
+    "cmn",
+    "algorithm",
+    "hash",
+    "size_bytes",
+    "files"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "pattern": "(?:^|/)v1/tree\\.json$",
+      "description": "Schema hint for editors and validators. Only the version segment and filename are significant; the host is not."
+    },
+    "cmn": {
+      "const": "v1/tree",
+      "description": "Protocol generation and document type of this object"
+    },
+    "algorithm": {
+      "$ref": "#/$defs/tree_algorithm"
+    },
+    "hash": {
+      "$ref": "#/$defs/hash",
+      "description": "Root hash of the content tree"
+    },
+    "size_bytes": {
+      "$ref": "#/$defs/safe_integer",
+      "description": "Sum of size_bytes over files"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tree_file"
+      },
+      "description": "Every file, sorted by the UTF-8 bytes of path"
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "safe_integer": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Integer in the I-JSON / RFC 8785 safe range [0, 2^53 - 1]"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+\\.[1-9A-HJ-NP-Za-km-z]+$",
+      "description": "Hash: {algorithm}.{base58}. Accepted algorithms and payload lengths are defined by the algorithm registry, not by this pattern."
+    },
+    "tree_algorithm": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Tree hash algorithm from the algorithm registry, e.g. tree_blake3_nfc"
+    },
+    "tree_path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{0,2}(?:/|$))[^\\\\\\u0000]+$",
+      "description": "Relative path of a file in the content tree: NFC segments joined by '/', without empty, '.' or '..' segments, backslash, or NUL"
+    },
+    "tree_file": {
+      "type": "object",
+      "required": [
+        "path",
+        "mode",
+        "size_bytes",
+        "hash"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/tree_path"
+        },
+        "mode": {
+          "enum": [
+            "100644",
+            "100755"
+          ],
+          "description": "Regular or executable file"
+        },
+        "size_bytes": {
+          "$ref": "#/$defs/safe_integer"
+        },
+        "hash": {
+          "$ref": "#/$defs/hash",
+          "description": "Hash of the file's bytes"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

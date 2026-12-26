@@ -1,158 +1,180 @@
 {
   "version": "cmn-conformance-v1",
-  "description": "05-strain vectors for extends semantics, root-lineage strain detection, and explicit declaration of parent strains.",
+  "description": "05-strain: extends and follows are read from the direct bonds only. Signatures are deterministic and made with public test seeds; never use these keys outside tests.",
+  "test_keys": {
+    "author": {
+      "seed_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "public_key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4"
+    },
+    "host": {
+      "seed_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "public_key": "ed25519.Bow1CGKGDB9mNxeWdw85E2aCthQ1oZX4oFEe7fYT17ew"
+    },
+    "third": {
+      "seed_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "public_key": "ed25519.2btLJAAb1S3x6hZYdVyAePjqtQYi2ZBSRGy4569RZu8h"
+    },
+    "taster": {
+      "seed_hex": "4444444444444444444444444444444444444444444444444444444444444444",
+      "public_key": "ed25519.FVdnakemjhcemfWUgNR2AERbk5Pog7zJ1UF2LjbocBUj"
+    }
+  },
   "cases": [
     {
-      "id": "strain_definition_extends_root_and_parent",
+      "id": "child_extends_root_and_parent",
       "spore": {
         "$schema": "https://cmn.dev/schemas/v1/spore.json",
         "capsule": {
-          "uri": "cmn://strain.dev/b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W",
+          "uri": "cmn://author.example/b3.EnZ4uqM8o53iWoJVTasjLEA6s6y99TXCRsAf5m3g5sht",
           "core": {
-            "id": "strain-synapse-search",
-            "name": "strain-synapse-search",
-            "domain": "strain.dev",
-            "key": "ed25519.9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
-            "synopsis": "Child search strain",
-            "intent": ["Extends the Synapse strain with search behavior"],
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
             "license": "MIT",
-            "mutations": ["Adds search endpoints"],
-            "size_bytes": 12288,
-            "updated_at_epoch_ms": 1701000000000,
+            "mutations": [],
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
             "bonds": [
               {
                 "relation": "extends",
-                "uri": "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+                "uri": "cmn://root.example/b3.4v2WBQzemh6Ym4J3ETsNCnrLapG3Smnk1oLACbX5bVkF"
               },
               {
                 "relation": "extends",
-                "uri": "cmn://strain.dev/b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq"
+                "uri": "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49"
               }
             ],
             "tree": {
-              "algorithm": "blob_tree_blake3_nfc",
-              "exclude_names": [],
-              "follow_rules": []
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
             }
           },
-          "core_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt",
+          "core_signature": "ed25519.4h58bQoRX87K1FZLBCBaNQDS54d23hjTP6Kqm8c8wnciZirmjjRt8JnH69ravJ7mktQwxwUQUpsLUEbhgzF2986a",
+          "access": "public",
+          "replicable": true,
           "dist": [
             {
               "type": "archive"
             }
           ]
         },
-        "capsule_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+        "capsule_signature": "ed25519.3W4qE5VKdNViDJwBynNTzCvg7Qgs1regL8JT6cBQaHwStP8qNRtMB274ropzLG7wCHaip1RjvAkzc6S5zT4MDMAf"
       },
-      "accepted_root_lineage_uris": [
-        "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+      "accepted_root_uris": [
+        "cmn://root.example/b3.4v2WBQzemh6Ym4J3ETsNCnrLapG3Smnk1oLACbX5bVkF"
       ],
       "required_extends": [
-        "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-        "cmn://strain.dev/b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq"
-      ],
-      "expected_extended_uris": [
-        "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-        "cmn://strain.dev/b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq"
+        "cmn://root.example/b3.4v2WBQzemh6Ym4J3ETsNCnrLapG3Smnk1oLACbX5bVkF",
+        "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49"
       ],
       "expected_is_strain_definition": true,
       "expected_extends_all": true
     },
     {
-      "id": "follower_is_not_strain_definition",
+      "id": "follower_is_not_a_strain",
       "spore": {
         "$schema": "https://cmn.dev/schemas/v1/spore.json",
         "capsule": {
-          "uri": "cmn://app.dev/b3.Bp7WKXh4Rxx2jyu5taj2aeMorH5YLT4R8DF5rWq7jZjq",
+          "uri": "cmn://author.example/b3.BAoqMVzmsPuNWDEbpF2nDMgtopDGTi89H2irbsRw5gj",
           "core": {
-            "id": "my-chat-bot",
-            "name": "my-chat-bot",
-            "domain": "app.dev",
-            "key": "ed25519.CJfRUQxyonG6B5mnztsNUqxknbFT89DJdrdrzV9F96mU",
-            "synopsis": "Follower implementation",
-            "intent": ["Implements a child strain"],
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
             "license": "MIT",
             "mutations": [],
-            "size_bytes": 4096,
-            "updated_at_epoch_ms": 1702000000000,
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
             "bonds": [
               {
                 "relation": "follows",
-                "uri": "cmn://strain.dev/b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W"
+                "uri": "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49"
               }
             ],
             "tree": {
-              "algorithm": "blob_tree_blake3_nfc",
-              "exclude_names": [],
-              "follow_rules": []
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
             }
           },
-          "core_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt",
+          "core_signature": "ed25519.3gnb2wLkmNtQp1BsKD7QoDpvCY5LvXcGL55uJwYiAbbjm16Pvnm8DFMg19x7Gb9QAkr2zr4DX8oJEVEQfm1Swm4e",
+          "access": "public",
+          "replicable": true,
           "dist": [
             {
               "type": "archive"
             }
           ]
         },
-        "capsule_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+        "capsule_signature": "ed25519.2XguN2voSYr1JrVJXYLxkZ9xuoiv6qAyMiByiJ4g4QWrHnZZ2mv8cTvHMFh7MvYXv6zUxDgYBPkebzHeegfvqWvW"
       },
-      "accepted_root_lineage_uris": [
-        "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+      "accepted_root_uris": [
+        "cmn://root.example/b3.4v2WBQzemh6Ym4J3ETsNCnrLapG3Smnk1oLACbX5bVkF"
       ],
       "required_extends": [
-        "cmn://strain.dev/b3.BMjugPDk6SFJiCLvTTWJtbD6LxSmhw6KBbXQh7Lixv5W"
+        "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49"
       ],
-      "expected_extended_uris": [],
       "expected_is_strain_definition": false,
       "expected_extends_all": false
     },
     {
-      "id": "explicit_parent_declaration_required",
+      "id": "parent_must_be_declared",
       "spore": {
         "$schema": "https://cmn.dev/schemas/v1/spore.json",
         "capsule": {
-          "uri": "cmn://strain.dev/b3.7kLmN2pQrS4tUvWx8yZaB3cD5eF6gH9iJ1kL2mN3o",
+          "uri": "cmn://author.example/b3.HE2i3mDSjXRtRyq1VS9e8Junb7pzNDg1DoghfDLbV2dT",
           "core": {
-            "id": "strain-account-pow",
-            "name": "strain-account-pow",
-            "domain": "strain.dev",
-            "key": "ed25519.2p3NPZceQ6njbPg8aMFsEynX3Cmv6uCt1XMGHhPcL4AT",
-            "synopsis": "Child strain missing parent extends",
-            "intent": ["Declares root lineage but omits direct parent extends"],
+            "cmn": "v1/spore",
+            "id": "signed-test",
+            "name": "Signed test",
+            "domain": "author.example",
+            "key": "ed25519.F25s3DdjXdCxYBhh2z8FBusVEMT4b9bGNFVKJi3wFoF4",
+            "synopsis": "Public conformance fixture",
+            "intent": [
+              "test"
+            ],
             "license": "MIT",
             "mutations": [],
-            "size_bytes": 6144,
-            "updated_at_epoch_ms": 1703000000000,
+            "size_bytes": 19,
+            "updated_at_epoch_ms": 1000,
             "bonds": [
               {
                 "relation": "extends",
-                "uri": "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+                "uri": "cmn://root.example/b3.4v2WBQzemh6Ym4J3ETsNCnrLapG3Smnk1oLACbX5bVkF"
               }
             ],
             "tree": {
-              "algorithm": "blob_tree_blake3_nfc",
-              "exclude_names": [],
-              "follow_rules": []
+              "algorithm": "tree_blake3_nfc",
+              "hash": "b3.8i7eNR1MMWLpTNeukPMbnrH2rtcmS3z4MhixhEf67b2q"
             }
           },
-          "core_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt",
+          "core_signature": "ed25519.2tUtUzca4qeS7maQ7h3Kz1dowiCRXJmK2RQf9Lnpn9jxc7Ucq71nB77NGRziLG396949vY3BCPhLLJW4HH15oesA",
+          "access": "public",
+          "replicable": true,
           "dist": [
             {
               "type": "archive"
             }
           ]
         },
-        "capsule_signature": "ed25519.2516gWpCkSrPZCyGf9THtxuv6Fq7hEPxdbM5CT6mCvBN2bUMcZ8d6xv7vjAFuBervBpPpBLZUj4i7ZtkSrF1onXt"
+        "capsule_signature": "ed25519.5CrGaYBYVQ2rADdZ7HYShoUW5N3T78tv4B5PZHribqDZJbVVtEAwFZ15mxMLgm25UxasYbBCi3GPiJTyaQMBJk9k"
       },
-      "accepted_root_lineage_uris": [
-        "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+      "accepted_root_uris": [
+        "cmn://root.example/b3.4v2WBQzemh6Ym4J3ETsNCnrLapG3Smnk1oLACbX5bVkF"
       ],
       "required_extends": [
-        "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2",
-        "cmn://strain.dev/b3.accountParent"
-      ],
-      "expected_extended_uris": [
-        "cmn://root.dev/b3.3yMR7vZQ9hL2xKJdFtN8wPcB6sY1mXgU4eH5pTa2"
+        "cmn://root.example/b3.4v2WBQzemh6Ym4J3ETsNCnrLapG3Smnk1oLACbX5bVkF",
+        "cmn://strain.example/b3.JyoFwX4MXshfKwv2fa5hEzX4H2RyDzSurWVY6opPX49"
       ],
       "expected_is_strain_definition": true,
       "expected_extends_all": false

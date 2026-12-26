@@ -1,19 +1,12 @@
-//! Cryptographic utilities for CMN.
+//! Hashes, keys, signatures, and the algorithm registry.
 
-pub mod hash;
 pub mod hub;
-pub mod key;
-pub mod signature;
+pub mod registry;
+mod sign;
+pub(crate) mod value;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AlgorithmBytes<A> {
-    pub algorithm: A,
-    pub bytes: Vec<u8>,
-}
-
-pub use hash::{HashAlgorithm, compute_blake3_hash, format_hash, parse_hash};
-pub use key::{KeyAlgorithm, format_key, parse_key};
-pub use signature::{
-    SignatureAlgorithm, compute_signature, format_signature, parse_signature,
-    verify_json_signature, verify_signature,
+pub use registry::{
+    ALGORITHMS, AlgorithmClass, AlgorithmEntry, AlgorithmStatus, algorithm, publishing_algorithm,
 };
+pub use sign::{Ed25519Signer, Signer};
+pub use value::{Hash, Key, Signature};

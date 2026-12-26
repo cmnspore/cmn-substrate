@@ -1,97 +1,55 @@
-use anyhow::{Result, bail};
+use std::fmt;
+use std::str::FromStr;
 
-/// Build the well-known cmn.json entry URL for a domain
-///
-/// Protocol is selected by domain suffix: .onion and .i2p use HTTP,
-/// all others use HTTPS.
-pub fn cmn_entry_url(domain: &str) -> String {
-    let scheme = if domain.ends_with(".onion") || domain.ends_with(".i2p") {
-        "http"
-    } else {
-        "https"
-    };
-    format!("{}://{}/.well-known/cmn.json", scheme, domain)
-}
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// Validate a domain name per CMN spec (RFC 1123, lowercase only).
-pub fn validate_domain(domain: &str) -> Result<()> {
-    if domain.is_empty() {
-        bail!("Empty domain");
-    }
-    if domain.len() > 253 {
-        bail!("Domain exceeds 253 characters");
-    }
-    if domain.ends_with('.') {
-        bail!("Domain must not have trailing dot");
-    }
+use crate::crypto::value::text_value;
+use crate::error::{Error, Result, fail};
 
-    let labels: Vec<&str> = domain.split('.').collect();
-    if labels.len() < 2 {
-        bail!("Domain must have at least 2 labels (e.g., 'example.com')");
-    }
+text_value!(
+    /// A lowercase fully qualified domain name with at least two labels.
+    Domain
+);
 
-    for label in &labels {
-        if label.is_empty() {
-            bail!("Domain contains empty label");
+impl Domain {
+    pub fn parse(text: &str) -> Result<Self> {
+        if text.len() > 253 {
+            fail!(InvalidDomain, "domain exceeds 253 characters");
         }
-        if label.len() > 63 {
-            bail!("Domain label exceeds 63 characters");
-        }
-        if label.starts_with('-') || label.ends_with('-') {
-            bail!("Domain label must not start or end with hyphen");
-        }
-        for ch in label.chars() {
-            if !matches!(ch, 'a'..='z' | '0'..='9' | '-') {
-                bail!(
-                    "Domain contains invalid character '{}' (must be lowercase a-z, 0-9, or hyphen)",
-                    ch
+        let mut labels = 0;
+        for label in text.split('.') {
+            labels += 1;
+            let valid = (1..=63).contains(&label.len())
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+            if !valid {
+                fail!(
+                    InvalidDomain,
+                    "{text:?} is not a lowercase domain name (label {label:?})"
                 );
             }
         }
+        if labels < 2 {
+            fail!(InvalidDomain, "{text:?} needs at least two labels");
+        }
+        Ok(Self(text.to_owned()))
     }
 
-    Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used)]
-
-    use super::*;
-    use crate::uri::parse_uri;
-
-    #[test]
-    fn test_domain_valid() {
-        assert!(validate_domain("example.com").is_ok());
-        assert!(validate_domain("sub.example.com").is_ok());
-        assert!(validate_domain("my-project.io").is_ok());
-        assert!(validate_domain("a.b.c.d.example.com").is_ok());
-        assert!(validate_domain("x1.y2.com").is_ok());
+    /// The anonymity network this name belongs to, if any.
+    pub fn hidden_network(&self) -> Option<super::HiddenNetwork> {
+        super::HiddenNetwork::of_host(&self.0)
     }
 
-    #[test]
-    fn test_domain_reject_uppercase() {
-        assert!(validate_domain("Example.com").is_err());
-        assert!(validate_domain("EXAMPLE.COM").is_err());
-        assert!(validate_domain("cmn.Dev").is_err());
-        assert!(parse_uri("cmn://CMN.DEV/b3.3yMR7vZQ9hL").is_err());
-    }
-
-    #[test]
-    fn test_domain_reject_single_label() {
-        assert!(validate_domain("localhost").is_err());
-        assert!(validate_domain("example").is_err());
-    }
-
-    #[test]
-    fn test_domain_reject_invalid_format() {
-        assert!(validate_domain("").is_err());
-        assert!(validate_domain("example.com.").is_err());
-        assert!(validate_domain("-example.com").is_err());
-        assert!(validate_domain("example-.com").is_err());
-        assert!(validate_domain("exam ple.com").is_err());
-        assert!(validate_domain("exam_ple.com").is_err());
-        assert!(validate_domain(".example.com").is_err());
-        assert!(validate_domain("example..com").is_err());
+    /// Where this domain publishes its `cmn.json`.
+    pub fn entry_url(&self) -> String {
+        let scheme = if self.hidden_network().is_some() {
+            "http"
+        } else {
+            "https"
+        };
+        format!("{scheme}://{self}/.well-known/cmn.json")
     }
 }
