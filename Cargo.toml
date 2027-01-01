@@ -6,7 +6,7 @@ description = "The shared Rust library for CMN — data models, cryptographic ve
 license = "MIT"
 repository = "https://github.com/cmnspore/cmn-substrate"
 readme = "README.md"
-keywords = ["cmn", "content-addressing", "ml-dsa", "ed25519", "blake3", "merkle-tree"]
+keywords = ["cmn", "content-addressing", "ml-dsa", "blake3", "merkle-tree"]
 categories = ["cryptography", "data-structures"]
 exclude = [".github/", "tests/conformance/"]
 
