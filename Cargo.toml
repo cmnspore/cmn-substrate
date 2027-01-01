@@ -1,12 +1,12 @@
 [package]
 name = "cmn-substrate"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 description = "The shared Rust library for CMN — data models, cryptographic verification, tree hashing, URI parsing, and JSON-schema validation used by Hypha and Synapse."
 license = "MIT"
 repository = "https://github.com/cmnspore/cmn-substrate"
 readme = "README.md"
-keywords = ["cmn", "content-addressing", "ed25519", "blake3", "merkle-tree"]
+keywords = ["cmn", "content-addressing", "ml-dsa", "ed25519", "blake3", "merkle-tree"]
 categories = ["cryptography", "data-structures"]
 exclude = [".github/", "tests/conformance/"]
 
@@ -22,7 +22,7 @@ name = "substrate"
 path = "src/lib.rs"
 
 [dependencies]
-agent-first-data = { version = "0.46.0", default-features = false, features = ["slug"] }
+agent-first-data = { version = "1.0.1", default-features = false, features = ["slug"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "socks"], optional = true }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["preserve_order"] }
@@ -31,9 +31,10 @@ blake3 = "1.8"
 bs58 = "0.5"
 data-encoding = "2"
 ed25519-dalek = "3.0"
+ml-dsa = { version = "0.1.3", default-features = false, features = ["alloc", "zeroize"] }
 unicase = "2.10"
 unicode-normalization = "0.1.26"
-jsonschema = { version = "0.67", default-features = false }
+jsonschema = { version = "0.68", default-features = false }
 url = "2.5"
 tar = { version = "0.4", optional = true }
 ruzstd = { version = "0.9", optional = true }

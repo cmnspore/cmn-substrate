@@ -81,7 +81,13 @@ function testKey(byte) {
   const publicKey = createPublicKey(privateKey).export({ format: "der", type: "spki" }).subarray(-32);
   return { seed_hex: seed.toString("hex"), public_key: "ed25519." + base58(publicKey), privateKey };
 }
-const signText = (text, key) => "ed25519." + base58(sign(null, Buffer.from(text), key.privateKey));
+function testMldsa87Key(byte) {
+  const seed = Buffer.alloc(32, byte);
+  const privateKey = createPrivateKey({ key: Buffer.concat([Buffer.from("3034020100300b060960864801650304031304228020", "hex"), seed]), format: "der", type: "pkcs8" });
+  const publicKey = createPublicKey(privateKey).export({ format: "der", type: "spki" }).subarray(-2592);
+  return { seed_hex: seed.toString("hex"), public_key: "mldsa87." + base58(publicKey), privateKey, prefix: "mldsa87" };
+}
+const signText = (text, key) => `${key.prefix || "ed25519"}.` + base58(sign(null, Buffer.from(text), key.privateKey));
 const signJson = (value, key) => signText(jcs(value), key);
 const signedCoreHash = (core, core_signature) => b3(jcs({ core, core_signature }));
 
@@ -423,10 +429,13 @@ vector("transport_url", "01-substrate §3.2: URLs an HTTP client may request.", 
 ]);
 
 // ---- 07 registry ------------------------------------------------------------------------------------------
+const pqAuthor = testMldsa87Key(85);
 const value = (id, kind, text, error_code) => ({ id, kind, value: text, accepted: !error_code, ...(error_code && { error_code }) });
 const payload = length => base58(Buffer.alloc(length, 7));
-vector("algorithm_registry", "07-algorithm-registry: accepted identifiers and payload lengths. The status cases give a registry status directly, because no v1 entry has left active.", [
-  value("hash_b3", "hash", X), value("key_ed25519", "key", author.public_key), value("signature_ed25519", "signature", signText("x", author)),
+vector("algorithm_registry", "07-algorithm-registry: accepted identifiers, payload lengths, and lifecycle statuses.", [
+  value("hash_b3", "hash", X),
+  value("key_mldsa87", "key", pqAuthor.public_key), value("signature_mldsa87", "signature", signText("x", pqAuthor)),
+  value("key_ed25519", "key", author.public_key), value("signature_ed25519", "signature", signText("x", author)),
   value("tree_algorithm", "tree", "tree_blake3_nfc"), value("archive_format", "archive", "tar+zstd"),
   value("hash_unknown", "hash", "sha256." + X.slice(3), "unsupported_algorithm"),
   value("key_unknown", "key", "rsa." + payload(32), "unsupported_algorithm"),
@@ -435,6 +444,8 @@ vector("algorithm_registry", "07-algorithm-registry: accepted identifiers and pa
   value("tree_replaced_before_v1", "tree", "blob_tree_blake3_nfc", "unsupported_algorithm"),
   value("archive_unknown", "archive", "zip", "unsupported_algorithm"),
   value("hash_wrong_length", "hash", "b3." + payload(31), "invalid_hash"),
+  value("key_mldsa87_wrong_length", "key", "mldsa87." + payload(32), "invalid_key"),
+  value("signature_mldsa87_wrong_length", "signature", "mldsa87." + payload(64), "invalid_signature"),
   value("key_wrong_length", "key", "ed25519." + payload(33), "invalid_key"),
   value("signature_wrong_length", "signature", "ed25519." + payload(32), "invalid_signature"),
   value("hash_not_base58", "hash", "b3.0OIl", "invalid_hash"),

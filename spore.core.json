@@ -4,25 +4,21 @@
   "id": "cmn-substrate",
   "domain": "cmn.dev",
   "name": "CMN Substrate",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "synopsis": "The shared Rust library for CMN — data models, cryptographic verification, tree hashing, URI parsing, and JSON-schema validation used by Hypha and Synapse.",
   "intent": [
     "Provide the common foundation shared between Hypha (client) and Synapse (indexer): spore/mycelium data models, Ed25519 signature verification, BLAKE3 content hashing, CMN URI parsing, and spore.core.json schema validation"
   ],
   "license": "MIT",
   "mutations": [
-    "Implement the final v1 protocol; documents from earlier releases are not accepted",
-    "Replace the per-type verification helpers with VerifiedDomain and VerifiedCapsule, which check the received JSON",
-    "Hash and unpack content as a stream, and refuse links, special entries, and ambiguous names",
-    "Add tree listings, DomainStatePin, effective verdicts, directed bond traversal, and an algorithm registry",
-    "Return a typed Error with stable codes instead of anyhow",
-    "Hide reqwest behind HttpClient, with per-domain credentials and proxies for hidden networks",
-    "Remove archive deltas, taste gating, directory walking, and mycelium shards"
+    "Register mldsa87 (NIST FIPS 204) as the active post-quantum signature algorithm and mark ed25519 verify_only",
+    "Add MlDsa87Signer and multi-algorithm key parsing and verification",
+    "Switch hub subdomain derivation to algorithm-agnostic k-<base32(BLAKE3(key))> and remove legacy ed- decoding"
   ],
   "bonds": [
     {
       "relation": "depends_on",
-      "uri": "cmn://cmn.dev/b3.E386tVpmB5nXih2Vy53izTTcUgYzjyg5SRWhjVuyhQ2y",
+      "uri": "cmn://cmn.dev/b3.CGGjULGUnZcFAQCwrPkToS49vd5SLya5XsYZLqWuaoGn",
       "id": "cmn-spec",
       "reason": "Implements core CMN data structures and verification logic per the specification"
     }

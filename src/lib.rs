@@ -19,7 +19,7 @@ pub mod schemas;
 pub mod tree;
 pub mod uri;
 
-pub use crypto::{Ed25519Signer, Hash, Key, Signature, Signer};
+pub use crypto::{Ed25519Signer, Hash, Key, MlDsa87Signer, Signature, Signer};
 pub use error::{Error, ErrorCode, Result};
 pub use json::{canonical_json, parse_json};
 pub use model::*;

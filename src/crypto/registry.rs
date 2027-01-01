@@ -77,14 +77,26 @@ pub const ALGORITHMS: &[AlgorithmEntry] = &[
     },
     AlgorithmEntry {
         class: AlgorithmClass::Key,
-        id: "ed25519",
+        id: "mldsa87",
         status: AlgorithmStatus::Active,
+        payload_bytes: Some(2592),
+    },
+    AlgorithmEntry {
+        class: AlgorithmClass::Signature,
+        id: "mldsa87",
+        status: AlgorithmStatus::Active,
+        payload_bytes: Some(4627),
+    },
+    AlgorithmEntry {
+        class: AlgorithmClass::Key,
+        id: "ed25519",
+        status: AlgorithmStatus::VerifyOnly,
         payload_bytes: Some(32),
     },
     AlgorithmEntry {
         class: AlgorithmClass::Signature,
         id: "ed25519",
-        status: AlgorithmStatus::Active,
+        status: AlgorithmStatus::VerifyOnly,
         payload_bytes: Some(64),
     },
     AlgorithmEntry {

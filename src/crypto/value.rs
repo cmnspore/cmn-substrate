@@ -3,7 +3,11 @@
 use std::fmt;
 use std::str::FromStr;
 
-use ed25519_dalek::{Signature as DalekSignature, VerifyingKey};
+use ed25519_dalek::{Signature as DalekSignature, VerifyingKey as DalekVerifyingKey};
+use ml_dsa::{
+    EncodedSignature as MlDsaEncodedSignature, EncodedVerifyingKey as MlDsaEncodedVerifyingKey,
+    MlDsa87, Signature as MlDsaSignature, VerifyingKey as MlDsaVerifyingKey,
+};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::registry::{AlgorithmClass, decode_value};
@@ -148,16 +152,34 @@ impl Hash {
 impl Key {
     pub fn parse(text: &str) -> Result<Self> {
         let (entry, bytes) = decode_value(AlgorithmClass::Key, text)?;
-        verifying_key(&bytes)?;
+        match entry.id {
+            "ed25519" => {
+                ed25519_verifying_key(&bytes)?;
+            }
+            "mldsa87" => {
+                mldsa87_verifying_key(&bytes)?;
+            }
+            other => {
+                fail!(
+                    UnsupportedAlgorithm,
+                    "{other:?} is not a supported key algorithm"
+                );
+            }
+        }
         Ok(Self(encode(entry.id, &bytes)))
     }
 
     pub fn from_ed25519(bytes: [u8; 32]) -> Result<Self> {
-        verifying_key(&bytes)?;
+        ed25519_verifying_key(&bytes)?;
         Ok(Self(encode("ed25519", &bytes)))
     }
 
-    /// The algorithm identifier, e.g. `ed25519`.
+    pub fn from_mldsa87(bytes: &[u8]) -> Result<Self> {
+        mldsa87_verifying_key(bytes)?;
+        Ok(Self(encode("mldsa87", bytes)))
+    }
+
+    /// The algorithm identifier, e.g. `mldsa87` or `ed25519`.
     pub fn algorithm(&self) -> &str {
         self.0.split('.').next().unwrap_or_default()
     }
@@ -180,12 +202,38 @@ impl Key {
                 key_entry.id
             );
         }
-        let signature_bytes: [u8; 64] = signature_bytes
-            .try_into()
-            .map_err(|_| error!(InvalidSignature, "signature is not 64 bytes"))?;
-        verifying_key(&key_bytes)?
-            .verify_strict(message, &DalekSignature::from_bytes(&signature_bytes))
-            .map_err(|_| error!(SignatureInvalid, "signature does not match key {self}"))
+        match key_entry.id {
+            "ed25519" => {
+                let signature_bytes: [u8; 64] = signature_bytes
+                    .try_into()
+                    .map_err(|_| error!(InvalidSignature, "signature is not 64 bytes"))?;
+                ed25519_verifying_key(&key_bytes)?
+                    .verify_strict(message, &DalekSignature::from_bytes(&signature_bytes))
+                    .map_err(|_| error!(SignatureInvalid, "signature does not match key {self}"))
+            }
+            "mldsa87" => {
+                let key = mldsa87_verifying_key(&key_bytes)?;
+                let encoded =
+                    MlDsaEncodedSignature::<MlDsa87>::try_from(signature_bytes.as_slice())
+                        .map_err(|_| {
+                            error!(InvalidSignature, "an mldsa87 signature has 4627 bytes")
+                        })?;
+                let sig = MlDsaSignature::<MlDsa87>::decode(&encoded).ok_or_else(|| {
+                    error!(InvalidSignature, "invalid mldsa87 signature encoding")
+                })?;
+                if key.verify_with_context(message, b"", &sig) {
+                    Ok(())
+                } else {
+                    fail!(SignatureInvalid, "signature does not match key {self}");
+                }
+            }
+            other => {
+                fail!(
+                    UnsupportedAlgorithm,
+                    "{other:?} is not a supported signature algorithm"
+                );
+            }
+        }
     }
 
     /// Verify a signature over the canonical form of a JSON value.
@@ -198,16 +246,22 @@ impl Key {
     }
 }
 
-fn verifying_key(bytes: &[u8]) -> Result<VerifyingKey> {
+fn ed25519_verifying_key(bytes: &[u8]) -> Result<DalekVerifyingKey> {
     let bytes: [u8; 32] = bytes
         .try_into()
         .map_err(|_| error!(InvalidKey, "an ed25519 key has 32 bytes"))?;
-    let key = VerifyingKey::from_bytes(&bytes)
+    let key = DalekVerifyingKey::from_bytes(&bytes)
         .map_err(|_| error!(InvalidKey, "not a point on the ed25519 curve"))?;
     if key.is_weak() {
         fail!(InvalidKey, "weak ed25519 key (small-order point)");
     }
     Ok(key)
+}
+
+fn mldsa87_verifying_key(bytes: &[u8]) -> Result<MlDsaVerifyingKey<MlDsa87>> {
+    let encoded = MlDsaEncodedVerifyingKey::<MlDsa87>::try_from(bytes)
+        .map_err(|_| error!(InvalidKey, "an mldsa87 key has 2592 bytes"))?;
+    Ok(MlDsaVerifyingKey::<MlDsa87>::decode(&encoded))
 }
 
 impl Signature {
@@ -218,5 +272,14 @@ impl Signature {
 
     pub fn from_ed25519(bytes: [u8; 64]) -> Self {
         Self(encode("ed25519", &bytes))
+    }
+
+    pub fn from_mldsa87(bytes: &[u8]) -> Result<Self> {
+        let encoded = MlDsaEncodedSignature::<MlDsa87>::try_from(bytes)
+            .map_err(|_| error!(InvalidSignature, "an mldsa87 signature has 4627 bytes"))?;
+        if MlDsaSignature::<MlDsa87>::decode(&encoded).is_none() {
+            fail!(InvalidSignature, "invalid mldsa87 signature encoding");
+        }
+        Ok(Self(encode("mldsa87", bytes)))
     }
 }
